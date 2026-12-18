@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Companion MCP — how the pieces work together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- Load order: palette.css → infographic.css → the page block below -->
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="infographic.css">
+<style>
+/* ============================================================
+   Agent Companion MCP workflow — page-specific styles
+   (candidate for a new numbered section in infographic.css)
+   ============================================================ */
+
+/* ---------- diagram ---------- */
+.diagram{width:100%;min-width:780px;height:auto;display:block;}
+.diagram text{font-family:'IBM Plex Sans',system-ui,sans-serif;fill:var(--ink);}
+.diagram .t-title{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;letter-spacing:.01em;}
+.diagram .t-sub{font-size:11px;fill:var(--ink-soft);}
+.diagram .t-mono{font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;letter-spacing:.1em;fill:var(--ink-soft);}
+.diagram .t-step{font-size:11.5px;font-weight:500;}
+.diagram .t-step.soft{fill:var(--ink-soft);font-weight:400;}
+.diagram .t-human{fill:var(--accent-3);font-weight:600;}
+
+.diagram .box{stroke-width:1.5;}
+.diagram .box.human{fill:var(--accent-3-bg);stroke:var(--accent-3);}
+.diagram .box.agent{fill:var(--accent-2-bg);stroke:var(--accent-2);stroke-width:2;}
+.diagram .box.companion{fill:var(--accent-2-bg);stroke:var(--accent-2);stroke-width:2;}
+.diagram .box.pac{fill:var(--surface);stroke:var(--ink);stroke-width:2;}
+.diagram .box.xtb{fill:var(--surface-softer);stroke:var(--ink);stroke-dasharray:none;}
+.diagram .box.band{fill:var(--surface);stroke:var(--rule);}
+.diagram .box.env{fill:var(--surface);stroke:var(--ink);stroke-width:2.5;}
+.diagram .box.iterate{fill:var(--surface);stroke:var(--ink);stroke-dasharray:4 3;}
+
+.diagram .ln{fill:none;stroke-width:1.8;}
+.diagram .ln.tool{stroke:var(--ink);}
+.diagram .ln.hum{stroke:var(--accent-3);}
+.diagram .ln.hum.dash{stroke-dasharray:6 4;}
+.diagram .ln.env{stroke:var(--ink);stroke-width:2.2;}
+.diagram .ln.thin{stroke-width:1.4;}
+.diagram .rule{stroke:var(--rule);stroke-width:1;}
+
+/* ---------- reading key ---------- */
+.keyrow{display:flex;gap:26px;flex-wrap:wrap;margin-bottom:16px;font-size:12.5px;color:var(--ink-soft);}
+.keyrow .k{display:flex;align-items:center;gap:9px;}
+.keyrow b{color:var(--ink);font-weight:600;}
+.keyrow svg{flex-shrink:0;}
+
+/* ---------- step cards ---------- */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;}
+.step{
+  background:var(--surface-softer);
+  border:1px solid var(--rule);
+  border-left:3px solid var(--ink);
+  border-radius:3px;
+  padding:12px 14px 13px;
+  display:grid;grid-template-columns:30px 1fr;gap:4px 11px;align-items:start;
+}
+.step.human{border-left-color:var(--accent-3);}
+.step.companion{border-left-color:var(--accent-2);}
+.step.pac{border-left-color:var(--ink);}
+.step .n{
+  grid-row:1 / span 3;
+  width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;
+  background:var(--ink);color:var(--surface);
+}
+.step.human .n{background:var(--accent-3);}
+.step.companion .n{background:var(--accent-2);}
+.step h3{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;line-height:1.3;}
+.step p{font-size:11.8px;line-height:1.45;color:var(--ink-soft);}
+.step p code{font-family:'IBM Plex Mono',monospace;font-size:10.8px;color:var(--ink);}
+.step .who{
+  font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-soft);
+}
+
+.callouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;}
+.callouts .boundary + .boundary{margin-top:0;}
+.boundary.neutral{border-color:var(--ink);background:var(--surface-softer);}
+.boundary.neutral .mark{background:var(--ink);}
+.boundary p span{font-weight:400;color:var(--ink-soft);display:block;margin-top:3px;}
+.boundary p b{font-weight:600;}
+</style>
+</head>
+<body>
+<main class="poster">
+
+  <header class="head">
+    <div>
+      <div class="eyebrow">AI Tooling · Column 3 · Coding assistants &amp; agentic environments</div>
+      <h1>Agent Companion MCP — how the pieces work together</h1>
+    </div>
+    <p>A local agent talks to two tools: the Companion for what the platform knows and for authoring, PAC CLI for moving solutions. A person gates both ends.</p>
+  </header>
+
+  <!-- ====================================================== -->
+  <section class="band">
+    <div class="band-title">The workflow</div>
+    <p class="band-note">The <b>agent is the hub</b> — it calls the Companion and PAC CLI, reads what they return, and decides what to call next. The two tools never call each other. Both act on the <b>same environment</b>, through their own connections.</p>
+
+    <div class="keyrow">
+      <span class="k">
+        <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="var(--ink)" stroke-width="1.8"/><path d="M26 1 L33 5 L26 9 z" fill="var(--ink)"/></svg>
+        <span><b>Call</b> and <b>result</b> — each tool has a pair, so the agent goes back and forth</span>
+      </span>
+      <span class="k">
+        <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="var(--accent-3)" stroke-width="1.8" stroke-dasharray="5 3"/><path d="M26 1 L33 5 L26 9 z" fill="var(--accent-3)"/></svg>
+        <span><b>Human gate</b> — approval of writes</span>
+      </span>
+    </div>
+
+    <div class="scroller">
+    <svg class="diagram" viewBox="0 0 1000 700" role="img" aria-labelledby="diag-t diag-d">
+      <title id="diag-t">Agent Companion MCP workflow</title>
+      <desc id="diag-d">A human gives intent to a local coding agent. The agent makes calls to the Agent Companion MCP, which runs inside XrmToolBox, and to PAC CLI, and receives results from each. The human approves writes in the Companion's call log. Both tools act on the same Dataverse environment.</desc>
+      <defs>
+        <marker id="ah-ink" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="9" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L9 4 L0 8 z" fill="var(--ink)"/></marker>
+        <marker id="ah-hum" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="9" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L9 4 L0 8 z" fill="var(--accent-3)"/></marker>
+      </defs>
+
+      <!-- ============ HUMAN ============ -->
+      <rect class="box human" x="380" y="16" width="240" height="64" rx="4"/>
+      <text class="t-title" x="500" y="44" text-anchor="middle">HUMAN</text>
+      <text class="t-sub" x="500" y="63" text-anchor="middle">steers · approves · reviews</text>
+
+      <!-- ① intent down, ⑧ review up -->
+      <path class="ln hum" d="M470 80 V170" marker-end="url(#ah-hum)"/>
+      <path class="ln hum" d="M530 170 V80" marker-end="url(#ah-hum)"/>
+      <text class="t-step" x="458" y="122" text-anchor="end">① intent</text>
+      <text class="t-step soft" x="458" y="138" text-anchor="end">story + acceptance criteria</text>
+      <text class="t-step" x="542" y="122">⑧ review</text>
+      <text class="t-step soft" x="542" y="138">diff · result · commit</text>
+
+      <!-- ④ approval route to the Companion -->
+      <path class="ln hum dash" d="M380 48 H40 V427 H100" marker-end="url(#ah-hum)"/>
+      <text class="t-step t-human" x="56" y="38">④ approve each write</text>
+      <text class="t-step soft" x="56" y="66">visible call log · publisher creation</text>
+      <text class="t-step soft" x="56" y="81">is confirmed one at a time</text>
+
+      <!-- ============ LOCAL AGENT ============ -->
+      <rect class="box agent" x="230" y="170" width="550" height="110" rx="4"/>
+      <text class="t-title" x="505" y="196" text-anchor="middle">LOCAL CODING AGENT</text>
+      <text class="t-sub" x="505" y="214" text-anchor="middle">Claude Code · GitHub Copilot · any MCP-capable agent</text>
+      <line class="rule" x1="250" y1="228" x2="760" y2="228"/>
+      <text class="t-step" x="505" y="252" text-anchor="middle">⑥ edits the unpacked solution and code in the repo</text>
+      <text class="t-step soft" x="505" y="269" text-anchor="middle">no tool needed — plain files on disk</text>
+
+      <!-- ============ channel: agent ⇄ Companion ============ -->
+      <text class="t-step" x="345" y="309" text-anchor="middle">▼ ② read · ③ author</text>
+      <text class="t-step soft" x="345" y="326" text-anchor="middle">▲ schema · ids · results</text>
+
+      <!-- ============ channel: agent ⇄ PAC ============ -->
+      <text class="t-step" x="685" y="309" text-anchor="middle">▼ ⑤ export · ⑦ import</text>
+      <text class="t-step soft" x="685" y="326" text-anchor="middle">▲ files · import status</text>
+
+      <!-- iterate chip -->
+      <rect class="box iterate" x="448" y="290" width="134" height="56" rx="4"/>
+      <text class="t-mono" x="515" y="306" text-anchor="middle">ITERATE</text>
+      <text class="t-step" x="487" y="323" text-anchor="middle">②⇄③</text>
+      <text class="t-step" x="545" y="323" text-anchor="middle">⑤⇄⑦</text>
+      <text class="t-step soft" x="515" y="338" text-anchor="middle">as often as needed</text>
+
+      <!-- ============ XRMTOOLBOX + COMPANION ============ -->
+      <rect class="box xtb" x="80" y="350" width="460" height="206" rx="4"/>
+      <text class="t-mono" x="96" y="371">XRMTOOLBOX (XTB)</text>
+
+      <rect class="box companion" x="100" y="382" width="420" height="90" rx="4"/>
+      <text class="t-title" x="118" y="406">AGENT COMPANION MCP</text>
+      <text class="t-sub" x="118" y="424">local MCP endpoint — a plugin running inside XTB</text>
+      <text class="t-sub" x="118" y="441">reads: schema · relationships · classic ribbon · paged records</text>
+      <text class="t-sub" x="118" y="458">writes: empty WIP solutions · publishers · components</text>
+
+      <path class="ln tool thin" d="M310 472 V498" marker-start="url(#ah-ink)" marker-end="url(#ah-ink)"/>
+      <rect class="box band" x="100" y="498" width="420" height="40" rx="3"/>
+      <text class="t-mono" x="310" y="515" text-anchor="middle">XTB CONNECTION</text>
+      <text class="t-sub" x="310" y="530" text-anchor="middle">sign-in and MFA are handled by XTB</text>
+
+      <!-- ============ PAC CLI ============ -->
+      <rect class="box pac" x="570" y="382" width="380" height="90" rx="4"/>
+      <text class="t-title" x="588" y="406">PAC CLI</text>
+      <text class="t-sub" x="588" y="424">pac solution export · unpack · pack · import</text>
+      <text class="t-sub" x="588" y="441">XML layout lands in the repo, diffable in git</text>
+      <text class="t-sub" x="588" y="458">the platform import is the final validation</text>
+
+      <path class="ln tool thin" d="M760 472 V498" marker-start="url(#ah-ink)" marker-end="url(#ah-ink)"/>
+      <rect class="box band" x="570" y="498" width="380" height="40" rx="3"/>
+      <text class="t-mono" x="760" y="515" text-anchor="middle">PAC AUTH PROFILE</text>
+      <text class="t-sub" x="760" y="530" text-anchor="middle">its own sign-in, separate from XTB</text>
+
+      <!-- call / result arrows drawn last so heads sit on top of the boxes -->
+      <path class="ln tool" d="M260 280 V382" marker-end="url(#ah-ink)"/>
+      <path class="ln tool" d="M430 382 V280" marker-end="url(#ah-ink)"/>
+      <path class="ln tool" d="M600 280 V382" marker-end="url(#ah-ink)"/>
+      <path class="ln tool" d="M770 382 V280" marker-end="url(#ah-ink)"/>
+
+      <!-- ============ ENVIRONMENT ============ -->
+      <path class="ln env" d="M310 538 V620" marker-start="url(#ah-ink)" marker-end="url(#ah-ink)"/>
+      <path class="ln env" d="M760 538 V620" marker-start="url(#ah-ink)" marker-end="url(#ah-ink)"/>
+      <text class="t-step soft" x="298" y="594" text-anchor="end">SDK calls over XTB's connection</text>
+      <text class="t-step soft" x="772" y="594">solution transport via PAC</text>
+
+      <rect class="box env" x="200" y="620" width="600" height="64" rx="4"/>
+      <text class="t-title" x="500" y="647" text-anchor="middle">DATAVERSE / D365 ENVIRONMENT</text>
+      <text class="t-sub" x="500" y="667" text-anchor="middle">one environment — both tools act on the same target</text>
+    </svg>
+    </div>
+  </section>
+
+  <!-- ====================================================== -->
+  <section class="band">
+    <div class="band-title">The steps</div>
+    <p class="band-note">Numbers match the diagram. ② ↔ ③ and ⑤ ↔ ⑦ are loops, not one-way trips: a failed import sends the agent back to read or author again.</p>
+    <div class="steps">
+      <div class="step human">
+        <div class="n">1</div>
+        <div class="who">Human → agent</div>
+        <h3>Intent</h3>
+        <p>Hand over the user story and its acceptance criteria — the agent builds against what was actually asked.</p>
+      </div>
+      <div class="step companion">
+        <div class="n">2</div>
+        <div class="who">Agent ⇄ Companion</div>
+        <h3>Read the ground truth</h3>
+        <p>Table, relationship and option-set metadata, the full classic ribbon, and paged record queries — straight from the live environment, so nothing is guessed.</p>
+      </div>
+      <div class="step companion">
+        <div class="n">3</div>
+        <div class="who">Agent ⇄ Companion</div>
+        <h3>Author a small WIP solution</h3>
+        <p>Create an empty work-in-progress solution and add the existing components the story touches — <b>never</b> with their required components or subcomponents.</p>
+      </div>
+      <div class="step human">
+        <div class="n">4</div>
+        <div class="who">Human ← Companion</div>
+        <h3>Approve each write</h3>
+        <p>Every write appears in XTB's call log and waits for approval. Creating a publisher is always confirmed individually.</p>
+      </div>
+      <div class="step pac">
+        <div class="n">5</div>
+        <div class="who">Agent ⇄ PAC CLI</div>
+        <h3>Pull to disk</h3>
+        <p><code>pac solution export</code> then <code>unpack</code> — the WIP solution becomes a diffable source tree in the repo.</p>
+      </div>
+      <div class="step">
+        <div class="n">6</div>
+        <div class="who">Agent, locally</div>
+        <h3>Edit</h3>
+        <p>Change the unpacked solution files and the code beside them, grounded in what steps 2–3 returned.</p>
+      </div>
+      <div class="step pac">
+        <div class="n">7</div>
+        <div class="who">Agent ⇄ PAC CLI</div>
+        <h3>Push and validate</h3>
+        <p><code>pack</code> and <code>import</code>. The platform's own import is the final check; errors go back to step 2 or 5.</p>
+      </div>
+      <div class="step human">
+        <div class="n">8</div>
+        <div class="who">Human ← agent</div>
+        <h3>Review and commit</h3>
+        <p>Read the diff and the import result, then accept. The agent proposes; a person decides.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================== -->
+  <section class="band">
+    <div class="band-title">Good to know</div>
+    <div class="callouts">
+      <div class="boundary neutral">
+        <span class="mark">Scale</span>
+        <p>More than one environment<span>The Companion can work with several XTB connections at the same time — for example reading metadata from a reference environment while authoring in dev. Shown here with one environment to keep the picture readable; PAC CLI likewise holds several auth profiles.</span></p>
+      </div>
+      <div class="boundary">
+        <span class="mark">Rules</span>
+        <p>Two non-negotiables<span><b>No required components or subcomponents</b> when adding to a solution. <b>No publisher</b> created without individual confirmation.</span></p>
+      </div>
+      <div class="boundary">
+        <span class="mark">Boundary</span>
+        <p>What the agent can see<span>Tool results flow to the agent. Use an assistant covered by the engagement's data agreement; the approval gate and call log are the human's check on what it asks for.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>AI Tooling · Agent Companion MCP · workflow</span>
+    <span>Column 3 · human in the loop at every gate</span>
+  </footer>
+</main>
+</body>
+</html>
