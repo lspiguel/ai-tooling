@@ -64,7 +64,7 @@ The rules of the Agent Companion MCP specification (`tooling/D365AgentCompanionM
 | T2 | Ask with a recommendation, its reason and what the alternatives change |
 | T3 | Steps before action: before the first Write call and before close-out, the person confirms the concrete steps. In a plan, the steps are its task list; when the plan is carried out, they are stated by reference to it and to what changed |
 | T4 | Transport homes are looked up where transport is extracted from — build under A, development under B |
-| T5 | Every fact settled in a task is recorded in `delivery-facts.md` — in `<client>-Context/` where it exists, otherwise next to the segmentation map — unless already there; a changed one is updated. A person commits it. Recorded facts are checked against the environments when used |
+| T5 | A durable, project-wide fact settled in a task — still true after the work item closes, about the project rather than the task, and needed by later tasks — is recorded in `delivery-facts.md` — in `<client>-Context/` where it exists, otherwise next to the segmentation map — unless already there; a changed one is updated. A task's WIPs, components, steps and states, and other people's work in progress, are never recorded; most tasks add nothing. A person commits it. Recorded facts are checked against the environments when used |
 | T6 | Pipeline runs, commits and pushes are a person's, unless that specific one is delegated; never a downstream deployment or one that deploys a WIP |
 
 ## Close-out strategies (A, B)

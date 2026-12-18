@@ -1,6 +1,6 @@
 ---
 name: agent-companion-context
-description: Used together with the Agent Companion MCP - the XrmToolBox plugin that gives a coding agent person-approved access to Dynamics 365 CE / Dataverse environments - and needs a plugin tab bound to the environment. Establishes and keeps the delivery context that every agent-companion skill shares - the connection and matching PAC profile, the publisher, the segmentation map and transport order, which transport solutions exist and where each is extracted from, the close-out strategy for each WIP solution (promote to a build environment, or consolidate in development), the pipelines and who runs them - from what the person has said, the project and its environments, asking with a recommendation only for what cannot be derived, and records what is settled in the project's delivery-facts.md so later tasks start from it. Also the guide to reading a live environment through the plugin's read tools. States the concrete steps of a task for the person to confirm, and holds the WIP ledger. Use when a task will create, shape, edit, import or end a WIP solution through the Agent Companion MCP; when a change that will go through WIP solutions is being planned, because the close-out strategy decides the plan's tasks; when a plan, an open point or a question needs a fact from the environment - column types and required levels, option values, existing plug-in steps and flows, which solution holds a component; or when another agent-companion skill needs a delivery fact it does not have.
+description: Used together with the Agent Companion MCP - the XrmToolBox plugin that gives a coding agent person-approved access to Dynamics 365 CE / Dataverse environments - and needs a plugin tab bound to the environment. Establishes and keeps the delivery context that every agent-companion skill shares - the connection and matching PAC profile, the publisher, the segmentation map and transport order, which transport solutions exist and where each is extracted from, the close-out strategy for each WIP solution (promote to a build environment, or consolidate in development), the pipelines and who runs them - from what the person has said, the project and its environments, asking with a recommendation only for what cannot be derived, and records only durable, project-wide facts in the project's delivery-facts.md. Also the guide to reading a live environment through the plugin's read tools. States the concrete steps of a task for the person to confirm, and holds the WIP ledger. Use when a task will create, shape, edit, import or end a WIP solution through the Agent Companion MCP; when a change that will go through WIP solutions is being planned, because the close-out strategy decides the plan's tasks; when a plan, an open point or a question needs a fact from the environment - column types and required levels, option values, existing plug-in steps and flows, which solution holds a component; or when another agent-companion skill needs a delivery fact it does not have.
 ---
 
 # Delivery context for the Agent Companion MCP
@@ -21,7 +21,8 @@ It applies whatever stage the project is said to be in. A cold start for one mis
 | Close-out strategy of each WIP | Derived here | Carried out by `agent-companion-wip-close-out` |
 | The steps of the task, and their confirmation | ✓ | Each skill supplies its part |
 | The WIP ledger's shape | ✓ | Every skill reads and updates it |
-| The project's delivery-facts record | ✓ | Every skill adds what it settles |
+| The project's delivery-facts record | ✓ | Every skill adds the durable facts it settles (section 6) — most tasks add none |
+| How components are named to the person | ✓ | Every skill applies it ([Name things so people can read them](#name-things-so-people-can-read-them)) |
 | A component's group, route and WIP | | `agent-companion-wip-shaping` |
 | Import order and flags | | `agent-companion-wip-edit-loop` |
 | When a WIP ends | | `agent-companion-wip-close-out` |
@@ -75,7 +76,7 @@ A plan that will change the environment through WIPs needs the delivery context 
 
 1. Establish the facts below with read calls only, during planning — never as a step of the plan.
 2. Settle the close-out strategy for each destination transport solution. It is never assumed: if neither the record, the repository, the environments nor the person's words settle it, ask (section 3). Ask before writing any close-out or extract task.
-3. Write the delivery context into the plan, and the steps (section 4) as its task list. Record the settled facts (section 6).
+3. Write the delivery context into the plan, and the steps (section 4) as its task list. Record the durable facts it settled, if any (section 6).
 
 When the plan is carried out, state the steps by reference to the plan and to anything that changed since; the person confirms (T3).
 
@@ -161,13 +162,21 @@ The template is in [wip-ledger.md](./references/wip-ledger.md#steps).
 
 ## 5. Keep the ledger (K5, K6)
 
-The delivery context, the confirmed steps and the WIP ledger are kept in the shape defined in [wip-ledger.md](./references/wip-ledger.md), in the conversation and — where the person wants it kept — in the task's implementation plan. Every agent-companion skill reads and updates the same record.
+The delivery context, the confirmed steps and the WIP ledger are kept in the shape defined in [wip-ledger.md](./references/wip-ledger.md), in the conversation and — where the person wants it kept — in the task's implementation plan. Every agent-companion skill reads and updates the same record. The ledger is the task's working record and ends with the task: none of it goes into `delivery-facts.md` (section 6).
 
 **The environment wins over the ledger.** When a skill enters a task already under way — after another skill's hand-off, or in a new session — it re-reads the task's WIPs with `list_solutions` and `list_solution_components` and reconciles the ledger before acting. The procedure is in [wip-ledger.md](./references/wip-ledger.md#reconcile).
 
-## 6. Record what is settled (T5)
+## 6. Record durable facts only (T5)
 
-The project's `delivery-facts.md` is its memory of how it delivers: each task starts from it and leaves it more complete. Whenever a task settles a fact that is not recorded — derived, stated by the person, or answered — add it; when a recorded fact turns out to have changed, update it. Do it as part of the task, not on request, and tell the person in one line what was added or changed.
+The project's `delivery-facts.md` is its long-term memory of how it delivers. A fact belongs there only when all three hold:
+
+- it is still true once this work item is closed and its WIPs are deleted;
+- it describes the project, not the task in hand;
+- a later, unrelated task would need it.
+
+Everything about the task in hand — its WIPs, their components, routes and states, the steps, which component goes where — belongs in the ledger and the plan, never here. Other people's work in progress, seen in the environment or the repository, is never recorded: the environment and the repositories are shared, and other WIPs and stories may be under way at the same time.
+
+**Most tasks add nothing, and that is the expected outcome.** When a task settles a fact that passes the test and is not recorded — derived, stated by the person, or answered — add it; when a recorded fact has changed, update it. Tell the person in one line what was added or changed, or that no delivery facts changed. Never write a row only so that something is recorded. The test, what never goes here, and the shape are in [delivery-facts.md](./references/delivery-facts.md#recording).
 
 - In `<client>-Context/` when the project has one;
 - otherwise in `<client>-d365/`, next to the segmentation map.
@@ -177,6 +186,30 @@ Never in a repository that is not the client project's (R7). The agent writes th
 ## 7. Pipelines, commits and pushes are a person's (T6)
 
 Prepare them — the pipeline and its parameters, the files and the commit message — and hand them to the person. Run one only when the person explicitly delegates that specific run, commit or push. Never start a deployment to a downstream environment, and never one that deploys a WIP (R11). Promotion to a build environment is not a downstream deployment; it is still a pipeline run, so a person runs it.
+
+## Name things so people can read them
+
+A GUID tells a person nothing. Whatever is shown to the person — a question, the steps, the ledger, a plan, a report, the `reason` of a tool call — names each component, solution, publisher, environment and user first. Add the ID after the name only where someone needs it to act, such as in the Plugin Registration Tool or a query. Never show an ID alone.
+
+| Object | Name it by |
+|---|---|
+| Table | Display name and logical name — *Account (`account`)* |
+| Column | Display name, logical name and table — *Rating (`new_rating`) on Account* |
+| Form, view, chart, dashboard | Name, type and table — *Account main form "Information"* |
+| Global choice | Display name and name |
+| Relationship | Schema name and its two tables |
+| Web resource | Name, and the display name where it differs |
+| Sitemap, model-driven app | Display name and unique name |
+| Workflow, cloud flow, business rule | Name, category and table |
+| Plug-in assembly | Name and version |
+| Plug-in step | Its name, plug-in type, message, table, stage and mode — *`<Assembly>.AccountRating`: Update of account, post-operation, synchronous* |
+| Step image | Name, and the step it belongs to |
+| Custom API, request parameter, response property | Unique name, and display name |
+| Solution | Display name and unique name; for a WIP, also its group |
+| Publisher | Display name and prefix |
+| Environment | Friendly name, URL and the plugin's connection name |
+
+When a tool result gives only an ID — `list_solution_components` shows some types without a name — look the name up with one read before showing it ([platform-behaviour.md](../agent-companion-wip-shaping/references/platform-behaviour.md)). If no name can be found, say so: *an unnamed step, ID <guid>*.
 
 ---
 
@@ -202,4 +235,5 @@ Skills in the repository that do not depend on the plugin — for example a flow
 | The close-out strategy of each destination | A or B, before any close-out or extract task is written or carried out |
 | The steps, before the first Write call and before close-out | Every WIP, route, ending and pipeline run; who runs each run, commit and push |
 | A managed project solution found in development | How to proceed — the agent does not continue (R16) |
-| Recording facts | What was added to or changed in `delivery-facts.md`; the person commits it |
+| Anything shown for review — steps, ledger, reasons, reports | Each component is named so the person can recognize it, never by its ID alone |
+| Recording facts | What was added to or changed in `delivery-facts.md` — durable, project-wide facts only, no WIPs, components or steps of the task; the person commits it |
