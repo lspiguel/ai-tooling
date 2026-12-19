@@ -248,6 +248,129 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Tests.ToolsTests
             await Task.CompletedTask;
         }
 
+        // ---- the remembered "not development" answer (SPEC 6a.6, Part 1) ----
+
+        [Test]
+        public async Task TheNotDevelopmentAnswer_GrantsNothing_AWriteStillRefuses()
+        {
+            _host.RecordDevAnswer(_a, null, notDevelopment: true, "tab A");
+            _host.Approvals.Allow(ApprovalKind.Write, ApprovalScope.Environment, _a.Identity, "tab");
+
+            var result = await Call(FakeWrite, Args(ConnA, new JObject { ["name"] = "x", ["reason"] = "Story." }));
+
+            Assert.That((string?)result.Payload["error"]!["code"], Is.EqualTo(ToolErrorCodes.DevEnvironmentNotConfirmed));
+            Assert.That(_host.DevEnvironmentScope(_a), Is.Null);
+            Assert.That(_tabA.Requests, Is.Empty, "refused before any approval prompt");
+        }
+
+        [Test]
+        public async Task TheNotDevelopmentAnswer_IsNotReportedToTheAgent()
+        {
+            _host.RecordDevAnswer(_a, null, notDevelopment: true, "tab A");
+            _host.Approvals.Allow(ApprovalKind.ReadApproval, ApprovalScope.Environment, _a.Identity, "tab");
+
+            var result = await Call(ConnectionTools.GetConnectionInfo, Args(ConnA));
+
+            Assert.That(result.IsError, Is.False, result.Payload.ToString());
+            Assert.That((bool)result.Payload["devEnvironmentConfirmed"]!, Is.False);
+            Assert.That(result.Payload["devEnvironmentScope"]!.Type, Is.EqualTo(JTokenType.Null));
+            Assert.That(result.Payload.ToString(), Does.Not.Contain("NotDev").IgnoreCase.And.Not.Contain("not dev").IgnoreCase);
+        }
+
+        [Test]
+        public void TheBindPrompt_IsShownOnly_WithNeitherAConfirmationNorAnAnswer()
+        {
+            Assert.That(_host.NeedsDevPrompt(_a), Is.True, "nothing yet");
+
+            _host.RecordDevAnswer(_a, null, notDevelopment: true, "tab A");
+            Assert.That(_host.NeedsDevPrompt(_a), Is.False, "the answer is remembered");
+            Assert.That(_host.IsRememberedNotDev(_a), Is.True);
+
+            _host.RecordDevAnswer(_b, ApprovalScope.Session, notDevelopment: false, "tab B");
+            Assert.That(_host.NeedsDevPrompt(_b), Is.False, "confirmed");
+            Assert.That(_host.IsRememberedNotDev(_b), Is.False);
+        }
+
+        [Test]
+        public void TheAnswer_IsKeptPerEnvironment_AndAppliesToTheNextBindOfThatEnvironmentOnly()
+        {
+            _host.RecordDevAnswer(_a, null, notDevelopment: true, "tab A");
+
+            var grant = _host.Approvals.List().Single();
+            Assert.That((grant.Kind, grant.Scope, grant.OrganizationId, grant.EnvironmentId, grant.TenantId, grant.OriginTab), Is.EqualTo((ApprovalKind.NotDevEnvironment, ApprovalScope.Environment, OrgA, "env-a", Tenant1, "tab A")));
+
+            var tab = new FakeInstance("tab A2");
+            _host.Attach(tab);
+            _host.ReleaseBinding(_tabA);
+            var again = TestHost.Bind(_host, tab, OrgA, "aaaaaaaa-5555-5555-5555-555555555555", Dataverse.Mock(OrgA, Guid.NewGuid()).Object, "Dev A", "env-a", Tenant1);
+            Assert.That(_host.NeedsDevPrompt(again), Is.False, "the same environment, bound again");
+            Assert.That(_host.NeedsDevPrompt(_b), Is.True, "another environment of the same tenant");
+        }
+
+        [Test]
+        public void AStaleAnswer_IsNotApplied_AndTheBindAsksAgain()
+        {
+            _host.RecordDevAnswer(_a, null, notDevelopment: true, "tab A");
+
+            var tab = new FakeInstance("tab A2");
+            _host.Attach(tab);
+            _host.ReleaseBinding(_tabA);
+            var copied = TestHost.Bind(_host, tab, OrgA, "aaaaaaaa-6666-6666-6666-666666666666", Dataverse.Mock(OrgA, Guid.NewGuid()).Object, "Dev A", "env-a-copy", Tenant1);
+
+            Assert.That(_host.NeedsDevPrompt(copied), Is.True);
+            Assert.That(_host.Approvals.Stale(ApprovalKind.NotDevEnvironment, copied.Identity), Has.Count.EqualTo(1));
+        }
+
+        [TestCase("Once")]
+        [TestCase("Session")]
+        [TestCase("Environment")]
+        public void AnyConfirmation_RemovesTheAnswer(string scopeName)
+        {
+            var scope = (ApprovalScope)Enum.Parse(typeof(ApprovalScope), scopeName);
+            _host.RecordDevAnswer(_a, null, notDevelopment: true, "tab A");
+
+            _host.RecordDevAnswer(_a, scope, notDevelopment: false, "tab A");
+
+            Assert.That(_host.DevEnvironmentScope(_a), Is.EqualTo(scope));
+            Assert.That(_host.IsRememberedNotDev(_a), Is.False);
+            Assert.That(_host.Approvals.List().Any(g => g.Kind == ApprovalKind.NotDevEnvironment), Is.False);
+        }
+
+        [Test]
+        public void TheAnswer_RemovesAConfirmation_AndEndsAOnceConfirmation()
+        {
+            _host.RecordDevAnswer(_a, ApprovalScope.Environment, notDevelopment: false, "tab A");
+            _a.DevConfirmedOnce = true;
+
+            _host.RecordDevAnswer(_a, null, notDevelopment: true, "tab A");
+
+            Assert.That(_a.DevConfirmedOnce, Is.False);
+            Assert.That(_host.DevEnvironmentScope(_a), Is.Null);
+            Assert.That(_host.Approvals.List().Select(g => g.Kind), Is.EqualTo(new[] { ApprovalKind.NotDevEnvironment }), "never both");
+        }
+
+        [Test]
+        public void Clear_RemovesTheAnswer_AndTheConfirmation()
+        {
+            _host.RecordDevAnswer(_a, null, notDevelopment: true, "tab A");
+            _host.ClearDevAnswer(_a);
+            Assert.That(_host.NeedsDevPrompt(_a), Is.True, "the next bind asks again");
+
+            _host.RecordDevAnswer(_a, ApprovalScope.Once, notDevelopment: false, "tab A");
+            _host.ClearDevAnswer(_a);
+            Assert.That(_host.DevEnvironmentScope(_a), Is.Null);
+            Assert.That(_host.Approvals.List(), Is.Empty);
+        }
+
+        [Test]
+        public void ClosingThePrompt_RecordsNothing()
+        {
+            _host.RecordDevAnswer(_a, null, notDevelopment: false, "tab A");
+
+            Assert.That(_host.Approvals.List(), Is.Empty);
+            Assert.That(_host.NeedsDevPrompt(_a), Is.True);
+        }
+
         // ---- connection info ----
 
         [Test]

@@ -92,6 +92,25 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Tests.ApprovalsTests
         }
 
         [Test]
+        public void NotDev_IsListedAfterDevEnv_UnderItsEnvironment_AndATenantResetCoversIt()
+        {
+            var dev = Guid.NewGuid();
+            var test = Guid.NewGuid();
+            var tree = Build(new[]
+            {
+                G(ApprovalKind.NotDevEnvironment, ApprovalScope.Environment, "Test", TenantX, "e2", test),
+                G(ApprovalKind.ReadApproval, ApprovalScope.Environment, "Test", TenantX, "e2", test),
+                G(ApprovalKind.DevEnvironment, ApprovalScope.Environment, "Dev", TenantX, "e1", dev),
+            });
+
+            var environments = tree.Tenants.Single().Environments;
+            Assert.That(environments.Select(e => e.Name), Is.EqualTo(new[] { "Dev", "Test" }));
+            Assert.That(environments[1].Grants.Select(g => g.Kind), Is.EqualTo(new[] { ApprovalKind.ReadApproval, ApprovalKind.NotDevEnvironment }));
+            Assert.That(ApprovalTree.KindOrder(ApprovalKind.NotDevEnvironment), Is.GreaterThan(ApprovalTree.KindOrder(ApprovalKind.DevEnvironment)));
+            Assert.That(tree.Tenants.Single().AllGrants.Count(g => g.Kind == ApprovalKind.NotDevEnvironment), Is.EqualTo(1));
+        }
+
+        [Test]
         public void TenantGrants_SitUnderTheirTenant_BeforeItsEnvironments()
         {
             var tree = Build(new[]

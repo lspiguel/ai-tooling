@@ -85,6 +85,74 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Tests.UITests
         }
 
         [Test]
+        public void APanelShownAfterBeingHidden_PlacesItsRowsBelowItsGroups()
+        {
+            // The main panel after the setup wizard (SPEC 6a.6, Part 4): hidden while the tab is sized, then shown and laid
+            // out once. In 1.2026.11.2 the second group overlapped the fixed row and the fill row was 1 pixel tall.
+            var first = UiBuilder.Group(
+                "Host",
+                UiBuilder.Row(UiBuilder.Caption("Server"), UiBuilder.Text("● Running   http://127.0.0.1:47321/mcp"), UiBuilder.Button("Stop server — all connections", (s, e) => { })),
+                UiBuilder.Row(UiBuilder.Caption("Port"), UiBuilder.Number(1024, 65535), UiBuilder.Button("Apply port — all clients", (s, e) => { })),
+                UiBuilder.Row(UiBuilder.Caption("Clients"), UiBuilder.Button("Copy client config", (s, e) => { })),
+                UiBuilder.Row(UiBuilder.Caption("Bound"), UiBuilder.Text("1 — Dev A (this tab)")),
+                UiBuilder.Row(UiBuilder.Caption("Limits"), UiBuilder.Text("Max page size"), UiBuilder.Number(1, 5000), UiBuilder.Text("Response cap"), UiBuilder.Number(1000, 1000000, 90), UiBuilder.Text("Timeout (s)"), UiBuilder.Number(10, 3600, 60), UiBuilder.Button("Apply", (s, e) => { })));
+            var second = UiBuilder.Group(
+                "This tab",
+                UiBuilder.Row(UiBuilder.Caption("This tab"), UiBuilder.Text("Dev A → Dev A org"), UiBuilder.Button("Connect…", (s, e) => { })),
+                UiBuilder.Row(UiBuilder.Caption("Dev env"), UiBuilder.Text("Not development — remembered for this environment"), UiBuilder.Button("Confirm…", (s, e) => { }), UiBuilder.Button("Clear", (s, e) => { })),
+                UiBuilder.Row(UiBuilder.Caption("Reads"), UiBuilder.Text("Approved — this environment, remembered"), UiBuilder.Button("Revoke", (s, e) => { })),
+                UiBuilder.Row(UiBuilder.Caption("Writes"), UiBuilder.Text("Every Write call prompts")));
+            var fill = new ListBox { IntegralHeight = false };
+            var fixedRow = new ListBox { IntegralHeight = false };
+
+            var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
+            table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            void Add(Control control, RowStyle style)
+            {
+                table.RowStyles.Add(style);
+                control.Dock = DockStyle.Fill;
+                table.Controls.Add(control);
+            }
+
+            Add(first, new RowStyle(SizeType.AutoSize));
+            Add(second, new RowStyle(SizeType.AutoSize));
+            Add(UiBuilder.Text("Call log"), new RowStyle(SizeType.AutoSize));
+            Add(fill, new RowStyle(SizeType.Percent, 100));
+            Add(fixedRow, new RowStyle(SizeType.Absolute, 160));
+
+            // The tab is built at its default size, with the panel hidden under the wizard, before it is docked and shown.
+            var tab = new UserControl();
+            table.Visible = false;
+            tab.Controls.Add(table);
+            var wizard = new Panel { Dock = DockStyle.Fill };
+            tab.Controls.Add(wizard);
+            wizard.BringToFront();
+            tab.Dock = DockStyle.Fill;
+
+            using var form = new Form { ClientSize = new System.Drawing.Size(1100, 820), StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-4000, -4000), ShowInTaskbar = false };
+            form.Controls.Add(tab);
+            form.Show();
+            Application.DoEvents();
+
+            // Finishing the wizard: it is removed and the panel shown, with no resize.
+            tab.Controls.Remove(wizard);
+            wizard.Dispose();
+            table.Visible = true;
+            Application.DoEvents();
+
+            var rows = table.Controls.Cast<Control>().ToList();
+            for (var i = 1; i < rows.Count; i++)
+            {
+                Assert.That(rows[i].Top, Is.GreaterThanOrEqualTo(rows[i - 1].Bottom), $"row {i} starts below row {i - 1}: {rows[i - 1].Bounds} then {rows[i].Bounds}");
+            }
+
+            Assert.That(fill.Height, Is.GreaterThan(1), "the fill row keeps the height that is left");
+            Assert.That(fixedRow.Bottom, Is.LessThanOrEqualTo(table.ClientSize.Height), "the fixed row stays inside the panel");
+            AssertFits(first);
+            AssertFits(second);
+        }
+
+        [Test]
         public void CenteredOn_CentresOnTheOwner_AndKeepsTheWindowOnItsScreen()
         {
             var screen = new System.Drawing.Rectangle(0, 0, 1920, 1040);

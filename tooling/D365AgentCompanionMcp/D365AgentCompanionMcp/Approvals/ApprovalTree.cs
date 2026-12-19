@@ -100,7 +100,7 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Approvals
             return new ApprovalTree(global, tenants, noTenant);
         }
 
-        /// <summary>The order grants are listed in within a group: Read, Records, Write, Dev env.</summary>
+        /// <summary>The order grants are listed in within a group: Read, Records, Write, Dev env, Not dev.</summary>
         /// <param name="kind">The kind.</param>
         /// <returns>The position.</returns>
         public static int KindOrder(ApprovalKind kind)
@@ -113,8 +113,10 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Approvals
                     return 1;
                 case ApprovalKind.Write:
                     return 2;
-                default:
+                case ApprovalKind.DevEnvironment:
                     return 3;
+                default:
+                    return 4;
             }
         }
 

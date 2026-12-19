@@ -69,6 +69,12 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.UI
         /// wrapping rows as if each control sat on its own line, which made the groups about twice as tall as their
         /// content; the height is computed here instead, and follows the width as rows wrap.
         /// </summary>
+        /// <remarks>
+        /// The height is set while the parent lays out, after the parent has placed the rows below with the old
+        /// height. So a change asks the parent for one more pass, queued after the running one and at most one at a
+        /// time; without it, a panel laid out once, such as the main panel after the setup wizard, keeps its rows
+        /// where the old heights put them (SPEC 6a.6, Part 4).
+        /// </remarks>
         /// <param name="title">The group title.</param>
         /// <param name="rows">The rows.</param>
         /// <returns>The group.</returns>
@@ -80,6 +86,7 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.UI
             group.Controls.Add(stack);
 
             var fitting = false;
+            var relayoutQueued = false;
             void Fit()
             {
                 if (fitting)
@@ -101,6 +108,19 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.UI
                     if (group.Height != height)
                     {
                         group.Height = height;
+                        var parent = group.Parent;
+                        if (parent != null && parent.IsHandleCreated && !relayoutQueued)
+                        {
+                            relayoutQueued = true;
+                            parent.BeginInvoke((Action)(() =>
+                            {
+                                relayoutQueued = false;
+                                if (!parent.IsDisposed)
+                                {
+                                    parent.PerformLayout();
+                                }
+                            }));
+                        }
                     }
                 }
                 finally

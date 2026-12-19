@@ -250,6 +250,56 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Hosting
             binding.DevConfirmedOnce ? ApprovalScope.Once : this.Approvals.Find(ApprovalKind.DevEnvironment, binding.Identity)?.Scope;
 
         /// <summary>
+        /// Tells whether the person has answered that a connection's environment is not a development environment
+        /// (SPEC 6a.6, Part 1). The answer only stops the bind prompt from repeating: it is never a confirmation.
+        /// </summary>
+        /// <param name="binding">The connection.</param>
+        /// <returns><c>true</c> when a remembered answer applies.</returns>
+        public bool IsRememberedNotDev(BoundConnection binding) =>
+            this.DevEnvironmentScope(binding) == null && this.Approvals.Find(ApprovalKind.NotDevEnvironment, binding.Identity) != null;
+
+        /// <summary>Tells whether a newly bound connection is asked whether it is development: when it has neither a confirmation nor a remembered answer (SPEC 6a.6, Part 1).</summary>
+        /// <param name="binding">The connection.</param>
+        /// <returns><c>true</c> when the prompt is shown.</returns>
+        public bool NeedsDevPrompt(BoundConnection binding) =>
+            this.DevEnvironmentScope(binding) == null && !this.IsRememberedNotDev(binding);
+
+        /// <summary>
+        /// Records the person's answer in the bind prompt (SPEC 6a.6, Part 1). A confirmation, <i>Once</i> included,
+        /// removes a remembered <i>not development</i> answer; that answer removes the confirmation and ends a <i>Once</i> one.
+        /// </summary>
+        /// <param name="binding">The connection asked about.</param>
+        /// <param name="confirmation">The confirmation scope chosen, or <c>null</c>.</param>
+        /// <param name="notDevelopment">Whether the person answered <i>Not a development environment</i>.</param>
+        /// <param name="originTab">The tab the person answered in.</param>
+        public void RecordDevAnswer(BoundConnection binding, ApprovalScope? confirmation, bool notDevelopment, string originTab)
+        {
+            if (notDevelopment)
+            {
+                binding.DevConfirmedOnce = false;
+                this.Approvals.Allow(ApprovalKind.NotDevEnvironment, ApprovalScope.Environment, binding.Identity, originTab);
+            }
+            else if (confirmation == ApprovalScope.Once)
+            {
+                binding.DevConfirmedOnce = true;
+                this.Approvals.RevokeEnvironment(ApprovalKind.NotDevEnvironment, binding.Identity);
+            }
+            else if (confirmation.HasValue)
+            {
+                this.Approvals.Allow(ApprovalKind.DevEnvironment, confirmation.Value, binding.Identity, originTab);
+            }
+        }
+
+        /// <summary>Clears a connection's dev-environment line: its confirmation, whatever its scope, and a remembered answer, so the next bind asks again.</summary>
+        /// <param name="binding">The connection.</param>
+        public void ClearDevAnswer(BoundConnection binding)
+        {
+            binding.DevConfirmedOnce = false;
+            this.Approvals.RevokeEnvironment(ApprovalKind.DevEnvironment, binding.Identity);
+            this.Approvals.RevokeEnvironment(ApprovalKind.NotDevEnvironment, binding.Identity);
+        }
+
+        /// <summary>
         /// Completes a claimed binding once the identity call has returned, and fills the environment and tenant IDs
         /// the connection reports into the grants that matched its organization and did not know them (SPEC §7).
         /// </summary>

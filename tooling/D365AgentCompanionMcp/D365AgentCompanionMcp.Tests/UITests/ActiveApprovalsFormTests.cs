@@ -80,6 +80,18 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Tests.UITests
         }
 
         [Test]
+        public void ANotDevAnswer_ShowsAsNotDevPerEnvironment_AndRevokeRemovesIt()
+        {
+            Allow(ApprovalKind.NotDevEnvironment, ApprovalScope.Environment, "Zulu UAT", TenantX, "e-z");
+            using var form = new ActiveApprovalsForm(_host, "tab 1");
+            Assert.That(Texts(form).Any(t => t.Contains("Not dev") && t.Contains("Per environment") && t.Contains("tab 7")), Is.True, string.Join(" | ", Texts(form)));
+
+            Click(form, "Revoke");
+
+            Assert.That(_host.Approvals.List(), Is.Empty);
+        }
+
+        [Test]
         public void ResetOnATenant_AsksFirst_NamingItsEnvironments_ThenRevokesThemAll_ButNotOtherTenants()
         {
             Allow(ApprovalKind.ReadApproval, ApprovalScope.Tenant, "Zulu DEV", TenantX);

@@ -19,9 +19,7 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp
     using Lspiguel.Xrm.D365AgentCompanionMcp.Setup;
     using Lspiguel.Xrm.D365AgentCompanionMcp.UI;
     using McTools.Xrm.Connection;
-    using Microsoft.Crm.Sdk.Messages;
     using Microsoft.Xrm.Sdk;
-    using Microsoft.Xrm.Tooling.Connector;
     using XrmToolBox.Extensibility;
     using Label = System.Windows.Forms.Label;
 
@@ -150,8 +148,11 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp
 
             this.binding = candidate;
             this.RefreshPanel();
+
+            // The saved connection's IDs are read here, on the UI thread, and are the last source (SPEC 6a.6, Part 2).
+            var saved = new IdentityCandidate(detail.TenantId, detail.EnvironmentId);
             var ui = TaskScheduler.FromCurrentSynchronizationContext();
-            Task.Run(() => Identify(newService)).ContinueWith(identity => this.CompleteBinding(candidate, identity), ui);
+            Task.Run(() => IdentityReader.Read(newService, saved)).ContinueWith(identity => this.CompleteBinding(candidate, identity), ui);
         }
 
         /// <inheritdoc/>
@@ -237,39 +238,6 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp
             });
 
             return completion.Task;
-        }
-
-        private static Identity Identify(IOrganizationService service)
-        {
-            // Calls run on a clone of the tab's service where XrmToolBox allows it (SPEC §5 Threading).
-            var callService = service;
-            var impersonating = false;
-            string? environmentId = null;
-            var tenantId = Guid.Empty;
-            if (service is CrmServiceClient client)
-            {
-                impersonating = client.CallerId != Guid.Empty;
-
-                // The environment and tenant IDs say which environment this is, beyond the organization ID (SPEC 7, Identity).
-                environmentId = client.EnvironmentId;
-                tenantId = client.TenantId;
-                try
-                {
-                    var clone = client.Clone();
-                    if (clone != null && clone.IsReady)
-                    {
-                        clone.CallerId = client.CallerId;
-                        callService = clone;
-                    }
-                }
-                catch (Exception)
-                {
-                    // Some authentication types cannot be cloned; calls are serialized per connection anyway.
-                }
-            }
-
-            var who = (WhoAmIResponse)callService.Execute(new WhoAmIRequest());
-            return new Identity(callService, who.OrganizationId, who.UserId, impersonating, environmentId, tenantId);
         }
 
         private static string DescribeDev(ApprovalScope? scope)
@@ -470,7 +438,7 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp
 
         private void OnActivityChanged(object? sender, EventArgs e) => this.RunOnUi(this.RefreshCounts);
 
-        private void CompleteBinding(BoundConnection candidate, Task<Identity> identity)
+        private void CompleteBinding(BoundConnection candidate, Task<BindingIdentity> identity)
         {
             if (!ReferenceEquals(candidate, this.binding))
             {
@@ -503,7 +471,9 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp
 
             candidate.ActivityChanged += this.OnActivityChanged;
             this.RefreshPanel();
-            if (this.host.DevEnvironmentScope(candidate) == null)
+
+            // A remembered "not development" answer stops the prompt from repeating (SPEC 6a.6, Part 1).
+            if (this.host.NeedsDevPrompt(candidate))
             {
                 this.PromptDevConfirmation();
             }
@@ -541,25 +511,20 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp
             }
 
             ApprovalScope? choice;
+            bool notDevelopment;
             using (var dialog = new DevConfirmationForm(current.ConnectionName, current.OrganizationFriendlyName, current.OrganizationUrl))
             {
+                // Closing the prompt records nothing, so the next bind asks again.
                 if (dialog.ShowDialog(this.MainWindow) != DialogResult.OK)
                 {
                     return;
                 }
 
                 choice = dialog.Choice;
+                notDevelopment = dialog.NotDevelopment;
             }
 
-            if (choice == ApprovalScope.Once)
-            {
-                current.DevConfirmedOnce = true;
-            }
-            else if (choice.HasValue)
-            {
-                this.host.Approvals.Allow(ApprovalKind.DevEnvironment, choice.Value, current.Identity, this.tabLabel);
-            }
-
+            this.host.RecordDevAnswer(current, choice, notDevelopment, this.tabLabel);
             this.RefreshPanel();
         }
 
@@ -567,8 +532,7 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp
         {
             if (this.binding?.State == BindingState.Bound)
             {
-                this.binding.DevConfirmedOnce = false;
-                this.host.Approvals.RevokeEnvironment(ApprovalKind.DevEnvironment, this.binding.Identity);
+                this.host.ClearDevAnswer(this.binding);
                 this.RefreshPanel();
             }
         }
@@ -667,9 +631,10 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp
             this.connectButton.Visible = current == null;
 
             var devScope = bound == null ? null : this.host.DevEnvironmentScope(bound);
-            this.devText.Text = bound == null ? "—" : DescribeDev(devScope);
+            var notDev = bound != null && this.host.IsRememberedNotDev(bound);
+            this.devText.Text = bound == null ? "—" : notDev ? "Not development — remembered for this environment" : DescribeDev(devScope);
             this.confirmDevButton.Enabled = bound != null && devScope == null;
-            this.clearDevButton.Enabled = bound != null && devScope != null;
+            this.clearDevButton.Enabled = bound != null && (devScope != null || notDev);
             this.publisherCreation.Enabled = bound != null;
             this.publisherCreation.Checked = bound?.PublisherCreationEnabled ?? false;
             var identity = bound?.Identity;
@@ -774,31 +739,6 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp
             {
                 this.BeginInvoke(action);
             }
-        }
-
-        private sealed class Identity
-        {
-            public Identity(IOrganizationService service, Guid organizationId, Guid userId, bool impersonating, string? environmentId, Guid tenantId)
-            {
-                this.Service = service;
-                this.OrganizationId = organizationId;
-                this.UserId = userId;
-                this.Impersonating = impersonating;
-                this.EnvironmentId = environmentId;
-                this.TenantId = tenantId;
-            }
-
-            public string? EnvironmentId { get; }
-
-            public Guid TenantId { get; }
-
-            public IOrganizationService Service { get; }
-
-            public Guid OrganizationId { get; }
-
-            public Guid UserId { get; }
-
-            public bool Impersonating { get; }
         }
     }
 }

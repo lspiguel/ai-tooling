@@ -38,9 +38,17 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Approvals
         /// <summary>Gets the environment's friendly name.</summary>
         public string Name { get; }
 
-        /// <summary>Normalizes an environment ID: trimmed and lowercase, so IDs compare the same whatever the source's case.</summary>
+        /// <summary>
+        /// Normalizes an environment ID, so IDs compare the same whatever the source (SPEC 6a.6, Part 2): a GUID is
+        /// written lowercase without braces; anything else, such as the default environment's <c>Default-&lt;tenant&gt;</c>,
+        /// is trimmed and lowercased.
+        /// </summary>
         /// <param name="environmentId">The ID.</param>
         /// <returns>The normalized ID, or an empty string.</returns>
-        public static string NormalizeEnvironmentId(string? environmentId) => (environmentId ?? string.Empty).Trim().ToLowerInvariant();
+        public static string NormalizeEnvironmentId(string? environmentId)
+        {
+            var trimmed = (environmentId ?? string.Empty).Trim();
+            return Guid.TryParse(trimmed, out var guid) ? guid.ToString("D") : trimmed.ToLowerInvariant();
+        }
     }
 }

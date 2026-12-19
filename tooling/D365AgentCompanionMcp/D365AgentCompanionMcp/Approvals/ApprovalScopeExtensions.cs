@@ -40,7 +40,7 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Approvals
             }
         }
 
-        /// <summary>Gets the name the Active Approvals window shows for a kind: <i>Read</i>, <i>Records</i>, <i>Write</i> or <i>Dev env</i>.</summary>
+        /// <summary>Gets the name the Active Approvals window shows for a kind: <i>Read</i>, <i>Records</i>, <i>Write</i>, <i>Dev env</i> or <i>Not dev</i>.</summary>
         /// <param name="kind">The kind.</param>
         /// <returns>The display name.</returns>
         public static string ToDisplay(this ApprovalKind kind)
@@ -55,23 +55,48 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Approvals
                     return "Write";
                 case ApprovalKind.DevEnvironment:
                     return "Dev env";
+                case ApprovalKind.NotDevEnvironment:
+                    return "Not dev";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
             }
         }
 
-        /// <summary>Tells whether a grant of a kind may have a scope: Write and the dev-environment confirmation stop at one environment (SPEC §7).</summary>
+        /// <summary>
+        /// Tells whether a grant of a kind may have a scope: Write and the dev-environment confirmation stop at one
+        /// environment (SPEC §7), and the <i>not development</i> answer is kept per environment only (SPEC 6a.6, Part 1).
+        /// </summary>
         /// <param name="kind">The kind.</param>
         /// <param name="scope">The scope.</param>
         /// <returns><c>true</c> when the combination is allowed as a stored grant.</returns>
         public static bool Allows(this ApprovalKind kind, ApprovalScope scope)
         {
-            if (scope == ApprovalScope.Once)
+            switch (kind)
             {
-                return false;
+                case ApprovalKind.NotDevEnvironment:
+                    return scope == ApprovalScope.Environment;
+                case ApprovalKind.Write:
+                case ApprovalKind.DevEnvironment:
+                    return scope == ApprovalScope.Session || scope == ApprovalScope.Environment;
+                default:
+                    return scope != ApprovalScope.Once;
             }
+        }
 
-            return (kind != ApprovalKind.Write && kind != ApprovalKind.DevEnvironment) || scope == ApprovalScope.Session || scope == ApprovalScope.Environment;
+        /// <summary>Gets the kind an environment cannot hold at the same time: the confirmation and the <i>not development</i> answer exclude each other.</summary>
+        /// <param name="kind">The kind.</param>
+        /// <returns>The excluded kind, or <c>null</c>.</returns>
+        public static ApprovalKind? Excludes(this ApprovalKind kind)
+        {
+            switch (kind)
+            {
+                case ApprovalKind.DevEnvironment:
+                    return ApprovalKind.NotDevEnvironment;
+                case ApprovalKind.NotDevEnvironment:
+                    return ApprovalKind.DevEnvironment;
+                default:
+                    return null;
+            }
         }
     }
 }
