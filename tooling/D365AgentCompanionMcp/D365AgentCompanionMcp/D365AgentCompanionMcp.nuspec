@@ -8,7 +8,7 @@ nuget.exe pack tooling\D365AgentCompanionMcp\D365AgentCompanionMcp\D365AgentComp
 <package>
   <metadata>
     <id>Lspiguel.Xrm.D365AgentCompanionMcp</id>
-    <version>1.2026.12.1</version>
+    <version>1.2026.12.2</version>
     <title>D365 Agent Companion MCP for XrmToolBox</title>
     <authors>Luciano Spiguel</authors>
     <owners>Luciano Spiguel</owners>
@@ -22,11 +22,11 @@ nuget.exe pack tooling\D365AgentCompanionMcp\D365AgentCompanionMcp\D365AgentComp
     <releaseNotes>
       Fixes: remembered "not development" answers, tenant IDs, the Call detail window and the panel after setup.
 
-      - Answering "Not a development environment" is remembered for that environment, so its tab no longer asks at every connect. The panel shows the answer; Confirm, Clear, and Revoke or Reset in Active Approvals change it. Write tools still refuse on that connection.
-      - The tenant and environment IDs are read from the organization itself, so most connections now report a tenant. Environments move from No tenant to their tenant in Active Approvals, and Per tenant approvals and tenant File roots apply to them. Saved approvals are kept.
-      - Call detail: Close stays at the bottom right of the window at every size, Esc closes it, and the arguments and result boxes grow and shrink with the window.
-      - The main panel is laid out correctly when it appears after the setup wizard or the Plugin updated page; the host log no longer covers the call log.
-      - The agent-companion skills record only durable, project-wide facts in delivery-facts.md, and name components by display or unique name as well as by ID.
+      - #53: Answering "Not a development environment" is remembered for that environment, so its tab no longer asks at every connect. The panel shows the answer; Confirm, Clear, and Revoke or Reset in Active Approvals change it. Write tools still refuse on that connection.
+      - #49: The tenant and environment IDs are read from the organization itself, so most connections now report a tenant. Environments move from No tenant to their tenant in Active Approvals, and Per tenant approvals and tenant File roots apply to them. Saved approvals are kept.
+      - #47: Call detail: Close stays at the bottom right of the window at every size, Esc closes it, and the arguments and result boxes grow and shrink with the window.
+      - #50: The main panel is laid out correctly when it appears after the setup wizard or the Plugin updated page; the host log no longer covers the call log.
+      - #52, #48: The agent-companion skills record only durable, project-wide facts in delivery-facts.md, and name components by display or unique name as well as by ID.
     </releaseNotes>
     <copyright>Copyright 2026- Luciano Spiguel</copyright>
     <tags>XrmToolBox MCP AI Agent D365 Dataverse Solutions ALM</tags>

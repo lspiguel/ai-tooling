@@ -237,7 +237,7 @@ The PAC auth profile and the plugin's connections are independent, and with seve
 | Port | Configurable; default fixed so the agent's MCP configuration stays stable. |
 | Lifecycle | Singleton; starts with the first instance, stops with the last — H1 to H3 in [Host and connection model](#host-and-connection-model). |
 | Connection binding | One instance per connection; every call names its connection — C1 to C10. The bound connection is shown on every approval dialog. |
-| Environment guard | Per connection: when a tab is bound, the user confirms the connection is a development environment where the agent may shape solutions. Write tools refuse with `dev_environment_not_confirmed` without that confirmation. Environments the agent should only read — such as a build environment fed by a promotion pipeline — are bound and left unconfirmed. How long a confirmation lasts is chosen by the person ([§7](#7-authorization-model)). From [6a.6](#6a6--fixes-for-12026121), answering *Not a development environment* is remembered for that environment, so the prompt does not come back at every bind |
+| Environment guard | Per connection: when a tab is bound, the user confirms the connection is a development environment where the agent may shape solutions. Write tools refuse with `dev_environment_not_confirmed` without that confirmation. Environments the agent should only read — such as a build environment fed by a promotion pipeline — are bound and left unconfirmed. How long a confirmation lasts is chosen by the person ([§7](#7-authorization-model)). From [6a.6](#6a6--fixes-for-12026122), answering *Not a development environment* is remembered for that environment, so the prompt does not come back at every bind |
 | Threading | Requests are queued per connection; SDK calls run on a background worker using a clone of that connection's service; approvals marshal to the UI thread. |
 | Approval timeout | Configurable (default 120 s). Timeout returns `denied_no_response` to the agent. |
 
@@ -1407,7 +1407,7 @@ A client project usually has one repository and many environments, often all in 
 | `RecordRead` (new) | A `query` that touches records ([§6.5](#query)) | Once, Session, Environment, Tenant, Global |
 | `Write` (new) | Every Write call | Once, Session, Environment |
 | `DevEnvironment` | The dev-environment confirmation that Write calls require | Once, Session, Environment |
-| `NotDevEnvironment` (from [6a.6](#6a6--fixes-for-12026121)) | Nothing. It records the person's answer *Not a development environment*, so the bind prompt is not shown again for that environment | Environment |
+| `NotDevEnvironment` (from [6a.6](#6a6--fixes-for-12026122)) | Nothing. It records the person's answer *Not a development environment*, so the bind prompt is not shown again for that environment | Environment |
 | — | `create_publisher` | Once, with typed confirmation. Never a grant (R3) |
 
 **Scopes.**
@@ -1435,7 +1435,7 @@ The enum keeps the name `Always`, so saved v1 grants still load; the dialogs, th
 **Identity.** Each grant records three IDs:
 
 - the **organization ID**, from the identity call;
-- the **environment ID** and **tenant ID**, from the connection's `CrmServiceClient`. `CrmServiceClient` leaves them empty for many connections (issue #49). From [6a.6](#6a6--fixes-for-12026121), they are read from the organization itself first, then from the connection;
+- the **environment ID** and **tenant ID**, from the connection's `CrmServiceClient`. `CrmServiceClient` leaves them empty for many connections (issue #49). From [6a.6](#6a6--fixes-for-12026122), they are read from the organization itself first, then from the connection;
 - plus the environment's friendly name, for display only.
 
 The IDs are applied as follows:
@@ -1509,7 +1509,7 @@ The mockup shows the panel as Phase 6 changes it:
 - **Settings** no longer has the v1 **Record queries** checkbox. From Phase 6, record reads are grants ([§7](#phase-6--scopes-and-grants)).
 - **File root** is new. It shows the File root that applies to the tab's environment and the level it was set at ([§6.8](#file-root)), or *Not set — asked for on first use*. It is read-only here. It is set, changed and cleared in the Active Approvals window ([§8.8](#88-active-approvals-window-phase-6)), and the line updates when that happens.
 - **Token** leaves the panel for the Active Approvals window. **Copy client config** stays, on its own *Clients* row.
-- **Dev env**, from [6a.6](#6a6--fixes-for-12026121), also shows *Not development — remembered for this environment* when the person has answered so. **Confirm…** opens the prompt again, and **Clear** removes the answer.
+- **Dev env**, from [6a.6](#6a6--fixes-for-12026122), also shows *Not development — remembered for this environment* when the person has answered so. **Confirm…** opens the prompt again, and **Clear** removes the answer.
 - **Active Approvals…** opens the window. It is the panel's most prominent button: it stands at the right end of the *Server* row, apart from the other buttons and in place when that row wraps, and has an accent frame, a tinted background and bold text, because that window holds every grant and the token.
 
 ### 8.2 Approval dialog
@@ -1586,7 +1586,7 @@ Per tenant and Global carry a warning. Per tenant is disabled, with the reason s
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-Double-clicking a call line opens its detail. The window has **Close** at the bottom right, and **Esc** closes it too. The two text boxes share the window's height, 2 : 3, and follow it when it is resized; the window opens at 760 × 560 and keeps a minimum size. In 1.2026.11.2, **Close** fell outside the window and the text boxes did not resize (issue #47, fixed in [6a.6](#6a6--fixes-for-12026121)). The detail is held in memory only and is never saved, unless the person turns on **Write call log to disk** ([6a.2](#6a2--automatic-call-log-on-disk)), which writes it in full. A saved log ([§8.6](#86-call-log-format)) holds the lines as shown in the panel, with parameters and return values truncated. It never holds full arguments or result payloads, and it is written only to a file the person chooses, outside any repository (R7).
+Double-clicking a call line opens its detail. The window has **Close** at the bottom right, and **Esc** closes it too. The two text boxes share the window's height, 2 : 3, and follow it when it is resized; the window opens at 760 × 560 and keeps a minimum size. In 1.2026.11.2, **Close** fell outside the window and the text boxes did not resize (issue #47, fixed in [6a.6](#6a6--fixes-for-12026122)). The detail is held in memory only and is never saved, unless the person turns on **Write call log to disk** ([6a.2](#6a2--automatic-call-log-on-disk)), which writes it in full. A saved log ([§8.6](#86-call-log-format)) holds the lines as shown in the panel, with parameters and return values truncated. It never holds full arguments or result payloads, and it is written only to a file the person chooses, outside any repository (R7).
 
 ### 8.5 Connection already active dialog
 
@@ -1737,7 +1737,7 @@ The window opens from an **Active Approvals** button on the main panel of any ta
   2. Each **tenant** follows: its File root, its *Per tenant* grants, then each of its environments. Under an environment come its own File root, if it has one, its *Per environment* grants, then its *Session only* grants. All the entries of one tenant come before the next tenant.
   3. **No tenant** comes last. It holds the environments whose connection gave no tenant ID, ordered as if their tenant ID were empty.
 
-  Environments are in alphabetical order of their friendly name, and tenants in the order of their first environment's name. Within a group, grants are ordered by kind: *Read*, *Records*, *Write*, *Dev env*, and from [6a.6](#6a6--fixes-for-12026121) *Not dev*, the remembered answer that an environment is not development. *Once* is not listed. An empty Global shows *None*.
+  Environments are in alphabetical order of their friendly name, and tenants in the order of their first environment's name. Within a group, grants are ordered by kind: *Read*, *Records*, *Write*, *Dev env*, and from [6a.6](#6a6--fixes-for-12026122) *Not dev*, the remembered answer that an environment is not development. *Once* is not listed. An empty Global shows *None*.
 - **Rows.** Each row is one grant and shows:
   - what it covers: *Read*, *Records*, *Write* or *Dev env* confirmation;
   - its scope;
@@ -2395,7 +2395,7 @@ S10 ran through a throwaway SDK console with its own sign-in, not through the pl
 ### Phase 6a — Refinements
 
 > [!NOTE]
-> **Phase 6a (opened 2026-11-08) collects follow-up work on 1.2026.11.2.** Tasks 6a.1–6a.5 were made before its release and did not change the version. **1.2026.11.2 was released on 2026-11-12.** From 6a.6 on, the tasks change the released plugin, so they ship as **1.2026.12.1**, with the two-file version bump. Tasks are added here as they come up. Progress and findings are in [notes.md](notes.md#phase-6a--refinements).
+> **Phase 6a (opened 2026-11-08) collects follow-up work on 1.2026.11.2.** Tasks 6a.1–6a.5 were made before its release and did not change the version. **1.2026.11.2 was released on 2026-11-12.** From 6a.6 on, the tasks change the released plugin, so they ship as **1.2026.12.2**, with the two-file version bump. Tasks are added here as they come up. Progress and findings are in [notes.md](notes.md#phase-6a--refinements).
 
 | # | Task | Status |
 |---|---|---|
@@ -2404,8 +2404,8 @@ S10 ran through a throwaway SDK console with its own sign-in, not through the pl
 | 6a.3 | **Pending spikes.** S7, S8 and S12 move here from Phase 0 and Phase 7. S7 and S8 move on to [Phase 8](#phase-8--promotion-and-git-integration-spikes) (2026-11-10) | **Done** (2026-11-09) — S12 run |
 | 6a.4 | **Live test of `update_web_resources`** for every web resource type, checking that every update is published. It changed §6.8: content written earlier without a publish is now published ([notes](notes.md#6a4--live-test-of-update_web_resources-2026-11-09)) | **Done** (2026-11-09) |
 | 6a.5 | **Panel and window refinements.** The Host group first, a prominent **Active Approvals…** button, **Close** at the right of the Active Approvals window, and the windows that do not block XrmToolBox opened centred on it | **Built** (2026-11-11); unit-tested, live check pending |
-| 6a.6 | **Fixes for 1.2026.12.1** (issues #53, #49, #47 and #50). Answering *Not a development environment* is remembered for that environment. The tenant and environment IDs are read from the organization itself, falling back to the connection. The Call detail window keeps **Close** inside the window and resizes its text boxes with it. The main panel is laid out correctly when the setup wizard closes | **Built** (2026-12-18), version 1.2026.12.1; unit-tested, the check has not run in XrmToolBox yet |
-| 6a.7 | **Skill wording: delivery facts scope and readable names** (issues [#52](https://github.com/lspiguel/ai-tooling/issues/52) and [#48](https://github.com/lspiguel/ai-tooling/issues/48)). Skills only, no code. `agent-companion-context` and `d365ce-planning` record only durable, project-wide facts, with a three-part test, a list of what is never recorded and a note on parallel work; T5 reworded. Every companion skill names components for people, with the ID beside the name and never alone. The companion skills are embedded in the plugin, so this ships with 6a.6 as 1.2026.12.1 | **Written** (2026-12-18), in the 1.2026.12.1 build; not yet tried with an agent |
+| 6a.6 | **Fixes for 1.2026.12.2** (issues #53, #49, #47 and #50). Answering *Not a development environment* is remembered for that environment. The tenant and environment IDs are read from the organization itself, falling back to the connection. The Call detail window keeps **Close** inside the window and resizes its text boxes with it. The main panel is laid out correctly when the setup wizard closes | **Built** (2026-12-18), version 1.2026.12.2; unit-tested, the check has not run in XrmToolBox yet |
+| 6a.7 | **Skill wording: delivery facts scope and readable names** (issues [#52](https://github.com/lspiguel/ai-tooling/issues/52) and [#48](https://github.com/lspiguel/ai-tooling/issues/48)). Skills only, no code. `agent-companion-context` and `d365ce-planning` record only durable, project-wide facts, with a three-part test, a list of what is never recorded and a note on parallel work; T5 reworded. Every companion skill names components for people, with the ID beside the name and never alone. The companion skills are embedded in the plugin, so this ships with 6a.6 as 1.2026.12.2 | **Written** (2026-12-18), in the 1.2026.12.2 build; not yet tried with an agent |
 
 #### What the 1.2026.11.2 release holds
 
@@ -2552,12 +2552,12 @@ Each spike, when run, gets a written finding in [notes](notes.md) and updates th
 
 **Check:** in XrmToolBox, the main panel shows the Host group first, with **Active Approvals…** at its top right, also when the panel is narrow. An approval dialog, a publisher creation dialog, the File root prompt and the Active Approvals window each open centred on the XrmToolBox window, with XrmToolBox on either monitor. **Close** is at the bottom right of the Active Approvals window.
 
-#### 6a.6 — Fixes for 1.2026.12.1
+#### 6a.6 — Fixes for 1.2026.12.2
 
 > [!NOTE]
-> **Built (2026-12-18), version 1.2026.12.1.** From issues [#53](https://github.com/lspiguel/ai-tooling/issues/53), [#49](https://github.com/lspiguel/ai-tooling/issues/49), [#47](https://github.com/lspiguel/ai-tooling/issues/47) and [#50](https://github.com/lspiguel/ai-tooling/issues/50). Unit-tested; the check below has not run in XrmToolBox yet. Details the build settled are under *Settled when built*; the research, the build steps and progress are in [notes.md](notes.md#6a6--fixes-for-12026121-2026-12-18).
+> **Built (2026-12-18), version 1.2026.12.2.** Built first as 1.2026.12.1, which was never released. From issues [#53](https://github.com/lspiguel/ai-tooling/issues/53), [#49](https://github.com/lspiguel/ai-tooling/issues/49), [#47](https://github.com/lspiguel/ai-tooling/issues/47) and [#50](https://github.com/lspiguel/ai-tooling/issues/50). Unit-tested; the check below has not run in XrmToolBox yet. Details the build settled are under *Settled when built*; the research, the build steps and progress are in [notes.md](notes.md#6a6--fixes-for-12026122-2026-12-18).
 
-**Version.** 1.2026.11.2 is released, so this task raises the version to **1.2026.12.1** in the `.csproj` (`AssemblyVersion`, `FileVersion`, `Version`) and in the `.nuspec` (`<version>` and the release notes), kept identical. The settings `SchemaVersion` stays 1, because no part changes a saved element: parts 1 and 2 only add values, and parts 3 and 4 change no setting.
+**Version.** 1.2026.11.2 is released, so this task raises the version to **1.2026.12.2** in the `.csproj` (`AssemblyVersion`, `FileVersion`, `Version`) and in the `.nuspec` (`<version>` and the release notes), kept identical. The settings `SchemaVersion` stays 1, because no part changes a saved element: parts 1 and 2 only add values, and parts 3 and 4 change no setting.
 
 ##### Part 1 — the "not development" answer is remembered (#53)
 
@@ -2612,7 +2612,7 @@ The tenant could also be parsed from `CrmServiceClient.Authority` when its path 
 
 **Problem.** In the Call detail window ([§8.4](#84-log-entry-detail)), **Close** sits below the bottom edge, and the text boxes keep their size when the window is resized. Reported with a screenshot at 100 % display scaling.
 
-**Cause.** The window stacks every row in one table whose rows all size to their content. The two text boxes have fixed heights, 180 and 260 pixels, and the window's client area is a fixed 760 × 560. The rows need 588 pixels, so the last row, **Close**, ends at 585 and is cut off by 25. No row takes the space that is left, so a taller window adds empty space below the rows and a shorter one cuts off more. At higher display scaling the labels and buttons grow and the window does not, so more is cut off. This was measured with a copy of the layout at 100 %: the rows need 588 pixels whatever the window's height ([notes](notes.md#6a6--fixes-for-12026121-2026-12-18)).
+**Cause.** The window stacks every row in one table whose rows all size to their content. The two text boxes have fixed heights, 180 and 260 pixels, and the window's client area is a fixed 760 × 560. The rows need 588 pixels, so the last row, **Close**, ends at 585 and is cut off by 25. No row takes the space that is left, so a taller window adds empty space below the rows and a shorter one cuts off more. At higher display scaling the labels and buttons grow and the window does not, so more is cut off. This was measured with a copy of the layout at 100 %: the rows need 588 pixels whatever the window's height ([notes](notes.md#6a6--fixes-for-12026122-2026-12-18)).
 
 **Behaviour.**
 
@@ -2641,7 +2641,7 @@ The tenant could also be parsed from `CrmServiceClient.Authority` when its path 
 
 **Problem.** When the main panel appears after the setup wizard ([§8.7](#87-first-run-setup-wizard)), or after its *Plugin updated* page, its rows are misplaced. The *This tab* group sits partly over the host log, and the call log is pushed below the bottom of the tab with a height of one pixel. Resizing the XrmToolBox window puts everything back.
 
-**Cause.** The *Host* and *This tab* groups are built by `UiBuilder.Group`, which sets each group's height itself, from the group's width, when the group is laid out. It does so in the middle of the main panel's layout pass, and the panel has already used the group's previous height to place the rows below it. On a normal open that does not show, because XrmToolBox sizes the tab several times while opening it, and each later pass uses the heights the groups corrected. While the wizard is shown, the main panel is hidden, so it is never sized to the tab and its groups measure themselves at a narrow default width, where their rows wrap and they are much too tall. When the wizard closes, the panel is shown and laid out once, with those heights. The groups then shrink to their right height, but no pass follows to move the rows below them. The 6a.5 reordering did not cause it; it only decides which group comes first. This was reproduced with the plugin's own `UiBuilder` and `LogView`, outside XrmToolBox ([notes](notes.md#6a6--fixes-for-12026121-2026-12-18)).
+**Cause.** The *Host* and *This tab* groups are built by `UiBuilder.Group`, which sets each group's height itself, from the group's width, when the group is laid out. It does so in the middle of the main panel's layout pass, and the panel has already used the group's previous height to place the rows below it. On a normal open that does not show, because XrmToolBox sizes the tab several times while opening it, and each later pass uses the heights the groups corrected. While the wizard is shown, the main panel is hidden, so it is never sized to the tab and its groups measure themselves at a narrow default width, where their rows wrap and they are much too tall. When the wizard closes, the panel is shown and laid out once, with those heights. The groups then shrink to their right height, but no pass follows to move the rows below them. The 6a.5 reordering did not cause it; it only decides which group comes first. This was reproduced with the plugin's own `UiBuilder` and `LogView`, outside XrmToolBox ([notes](notes.md#6a6--fixes-for-12026122-2026-12-18)).
 
 **Behaviour.**
 
@@ -2660,7 +2660,7 @@ The tenant could also be parsed from `CrmServiceClient.Authority` when its path 
 In XrmToolBox, starting from a settings file written by 1.2026.11.2:
 
 - **Part 1.** Bind a non-development environment and answer *Not a development environment*. The panel shows the answer as remembered, and Active Approvals lists *Not dev* under the environment. Close and reopen the tab, then restart XrmToolBox: the prompt does not come back, and a Write call refuses with `dev_environment_not_confirmed`. **Confirm…** with *Once* removes the answer, and the next bind asks again. **Clear**, **Revoke** and the environment's **Reset** each make the next bind ask again. Closing the prompt without answering makes the next bind ask again.
-- **Part 2.** For each connection type in use — OAuth with an interactive sign-in, client secret, certificate — `get_connection_info` returns a `tenantId` and an `environmentId`. The environment is listed under its tenant, and Per tenant is offered. Grants saved by 1.2026.11.2 are kept, and none becomes *Stale*. Record in notes, for each connection type, whether 1.2026.11.2 reported the tenant and whether 1.2026.12.1 does.
+- **Part 2.** For each connection type in use — OAuth with an interactive sign-in, client secret, certificate — `get_connection_info` returns a `tenantId` and an `environmentId`. The environment is listed under its tenant, and Per tenant is offered. Grants saved by 1.2026.11.2 are kept, and none becomes *Stale*. Record in notes, for each connection type, whether 1.2026.11.2 reported the tenant and whether 1.2026.12.2 does.
 - **Part 3.** Open the detail of a call with a long result. **Close** is visible at the bottom right and closes the window, and so does **Esc**. Make the window taller, shorter, wider and narrower, down to its minimum size: the text boxes follow, and **Close** stays inside the window. Repeat at 150 % display scaling. Open an approval dialog with and without a resolved summary, and the File root prompt: their buttons are inside the window.
 - **Part 4.** With the settings' setup version cleared, open the plugin, so that the wizard shows, and finish it. The main panel shows the Host group, *This tab*, the call log and the host log in that order, none over another, without resizing the window. The same after the *Plugin updated* page, reached by setting the setup version to an older one. A normal open looks the same as before.
 
