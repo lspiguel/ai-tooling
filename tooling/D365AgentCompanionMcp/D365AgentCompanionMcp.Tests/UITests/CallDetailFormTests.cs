@@ -29,9 +29,11 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Tests.UITests
             AssertTwoToThree(form);
         }
 
-        [TestCase(1000, 860)]
-        [TestCase(1400, 400)]
-        [TestCase(600, 1000)]
+        // Sizes must fit a 1024 x 768 screen, as on the CI runner: Windows caps a window at about the desktop size,
+        // while ClientSize still reports the size asked for.
+        [TestCase(960, 700)]
+        [TestCase(980, 400)]
+        [TestCase(600, 720)]
         [TestCase(560, 380)]
         public void AtAnotherSize_CloseStaysInside_AndTheTextBoxesFollow(int width, int height)
         {
