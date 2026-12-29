@@ -1,6 +1,6 @@
 # The shared record — delivery context, steps and WIP ledger
 
-One shape that every agent-companion skill reads and updates (K5). It lives in the conversation; where the person wants it kept, it goes into the task's implementation plan in `<client>-Context/` — written by the agent, committed by a person (T6). The environment always wins over it (K6).
+One shape that every agent-companion skill reads and updates (K5). It lives in the conversation; where the person wants it kept, it goes into the task's implementation plan in `<client>-Context/` — written by the agent, committed by a person (T6). The environment always wins over it (K6). The ledger is this task's working record: it is never copied into `delivery-facts.md`, which holds only durable, project-wide facts (T5). Other work items' WIPs never appear in it.
 
 ---
 
@@ -43,7 +43,7 @@ Who runs what: every pipeline run, commit and push — <person>.
 
 ## Components
 
-One row per component the task touches.
+One row per component the task touches. **Component** names it the way a person reads it ([naming](../SKILL.md#name-things-so-people-can-read-them)); **Id** is there for tools and queries.
 
 ```markdown
 ### Components

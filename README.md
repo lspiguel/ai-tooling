@@ -55,7 +55,7 @@ The full playbook is the **[Activity × Tooling Matrix](workflows/ai-augmented-d
 | Solution shaping: empty unmanaged work-in-progress (WIP) solutions, and existing components added **without required components or subcomponents** — then read back | Confirming which connection is development; Write calls refuse anywhere else |
 | A visible log of every call and its outcome, per environment | Publisher creation (off by default), deletions, pipeline runs, commits and pushes |
 
-**How it is used.** PAC CLI exports, unpacks, packs and imports; the plugin covers what PAC cannot. Five `agent-companion-*` [skills](skills/) carry the delivery method: delivery context and a WIP ledger, segmented WIPs per story and transport group, a local edit loop with an overwrite check before every import, and close-out into transport solutions. The plugin's setup wizard exports the skills and copies the client configuration; Claude Code and GitHub Copilot in VS Code are tested.
+**How it is used.** PAC CLI exports, unpacks, packs and imports; the plugin covers what PAC cannot. Five `agent-companion-*` [skills](skills/) carry the delivery method: delivery context and a WIP ledger, segmented WIPs per story and transport group, a local edit loop with an overwrite check before every import, and close-out into transport solutions. The plugin's setup wizard exports the skills and copies the client configuration; Claude Code and GitHub Copilot in VS Code are tested. How the agent, the plugin, PAC CLI and the person fit together, step by step: [infographic](workflows/agent-companion-mcp-infographic.html) ([PNG](workflows/agent-companion-mcp-infographic.png)).
 
 **Where it is going.** Phase 6 (version 1.2026.11.2) adds approvals scoped to an environment, a tenant or globally, an Active Approvals window, `update_web_resources` — direct updates in development, so that common web resource edits skip the slow solution round trip — and already-registered plug-in assemblies, steps and custom APIs in WIP solutions. Plug-in authoring — registration through WIP solutions, and mirroring and switching steps for side-loaded assemblies — is deferred to Phase 7, which starts with a spike. See the [spec](tooling/D365AgentCompanionMcp/SPEC.md#phase-6--planned-enhancements).
 
@@ -82,7 +82,7 @@ Categories 1 and 3 carry the developed workflows today; the rest are still in fl
 
 | Path | Description |
 |------|-------------|
-| [workflows/](workflows/) | The Activity × Tooling Matrix, infographic, and per-activity workflow guides |
+| [workflows/](workflows/) | The Activity × Tooling Matrix, infographics, and per-activity workflow guides |
 | [workflows/1-general-purpose-assistants](workflows/1-general-purpose-assistants/README.md) | Workflows using web/desktop chat AI (e.g., Claude.ai, ChatGPT) |
 | [workflows/3-coding-assistants](workflows/3-coding-assistants/README.md) | Workflows using IDE-embedded and CLI/agentic coding AI (e.g., GitHub Copilot, Claude Code, Cursor) |
 | workflows/[2](workflows/2-desktop-automation-agents/) · [4](workflows/4-platform-embedded-copilots/) · [5](workflows/5-agent-builder-frameworks/) · [6](workflows/6-ai-augmented-specialty-tools/) | Pending: desktop automation agents, platform-embedded copilots, agent builder frameworks, AI-augmented specialty tools |

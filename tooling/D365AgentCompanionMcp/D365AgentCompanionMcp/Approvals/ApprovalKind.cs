@@ -19,5 +19,11 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Approvals
 
         /// <summary>Approval of every Write call.</summary>
         Write,
+
+        /// <summary>
+        /// The person's answer that a connection is not a development environment, remembered so the bind prompt does
+        /// not repeat (SPEC 6a.6, Part 1). It grants nothing, and an environment holds either it or a <see cref="DevEnvironment"/> confirmation.
+        /// </summary>
+        NotDevEnvironment,
     }
 }

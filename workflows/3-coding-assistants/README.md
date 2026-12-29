@@ -8,7 +8,7 @@ AI tools integrated into a developer's working environment — either embedded i
 
 ## Workflow guides
 
-Phase-specific prompts have been organized into per-activity guides following the [Activity × Tooling Matrix](../ai-augmented-d365ce-activity-matrix.md). Start with [A.3] for the repository organization every other guide assumes. This README keeps the prompts not yet mapped to a phase, plus the shared appendices at the end.
+Phase-specific prompts have been organized into per-activity guides following the [Activity × Tooling Matrix](../ai-augmented-d365ce-activity-matrix.md). Start with [A.3] for the repository organization every other guide assumes. This README keeps the prompts not yet mapped to a phase, plus the shared appendices at the end. For work through the Agent Companion MCP, the [Agent Companion MCP infographic](../agent-companion-mcp-infographic.html) ([PNG](../agent-companion-mcp-infographic.png)) shows how the agent, the plugin, PAC CLI and the person fit together.
 
 ### Grounding and setup
 

@@ -1,6 +1,6 @@
 ---
 name: d365ce-planning
-description: Produces implementation plans for Microsoft Dynamics 365 Customer Engagement and Dataverse work. Covers researching the live environment and the solution extract before planning - through the Agent Companion MCP when it is connected, otherwise through whatever environment tooling is available - separating artefacts authored in source from changes made in the environment, deciding which environment changes the agent can carry out (WIP solutions) and which need a person, settling the close-out strategy for WIP solutions before writing tasks, recording settled delivery facts in the project's delivery-facts.md, splitting delivery into manual and agentic tasks, scaling plan depth to the size of the change, and tracking open points to resolution. Use when planning, scoping, or breaking down D365CE or Dataverse changes - plugins, custom APIs, web resources, forms, views, solutions, schema - or when turning a user story into an implementation plan.
+description: Produces implementation plans for Microsoft Dynamics 365 Customer Engagement and Dataverse work. Covers researching the live environment and the solution extract before planning - through the Agent Companion MCP when it is connected, otherwise through whatever environment tooling is available - separating artefacts authored in source from changes made in the environment, deciding which environment changes the agent can carry out (WIP solutions) and which need a person, settling the close-out strategy for WIP solutions before writing tasks, recording durable delivery facts in the project's delivery-facts.md, splitting delivery into manual and agentic tasks, scaling plan depth to the size of the change, and tracking open points to resolution. Use when planning, scoping, or breaking down D365CE or Dataverse changes - plugins, custom APIs, web resources, forms, views, solutions, schema - or when turning a user story into an implementation plan.
 ---
 
 # Planning D365CE Work
@@ -210,7 +210,7 @@ The same environment change is agentic when the tooling is there and manual when
 
 **Agentic environment tasks name their means.** The connection, the WIP, the tools, the read-back that verifies the change, and where the close-out strategy hands over to a person.
 
-**Manual tasks are written for someone who is not you.** Number every step. Name the tool, the solution, the component and its id, and the exact control or checkbox. State how to confirm the right component is open before editing it. End with a verification step phrased as an observable outcome - what the user should see on screen, not "confirm it worked".
+**Manual tasks are written for someone who is not you.** Number every step. Name the tool, the solution, the component - by its display or schema name, with its id beside it, never the id alone - and the exact control or checkbox. State how to confirm the right component is open before editing it. End with a verification step phrased as an observable outcome - what the user should see on screen, not "confirm it worked".
 
 **Agentic tasks reference plan sections rather than restating them.** Say "per section 3.1" and keep the detail in one place. Where an edit is additive to shared code, say **additive only** and name what depends on it. Include the build and test gate as a step.
 
@@ -240,7 +240,7 @@ Distinguish what needs a **business decision** from what needs a **technical con
 
 The project's `delivery-facts.md` - in `<client>-Context/`, or next to the segmentation map in `<client>-d365/` when there is no context repository - is its memory of how it delivers. Read it before research, and check what it says against the environment before relying on it.
 
-Whenever planning settles a fact a later plan would need again and it is not recorded, add it - or update the row that changed - and tell the user in one line. Typical facts: the close-out strategy and transport source of each transport solution, the WIP naming convention, who runs which pipeline, the plugin assembly and its transport home, the live main form of a table, a convention the user stated. The shape is in `agent-companion-context`'s [delivery-facts.md](../agent-companion-context/references/delivery-facts.md#recording); without it, a table of fact, value, date confirmed and source. You write the file; the user commits it. No secrets, tokens or record data.
+Record only durable, project-wide facts: still true once this work item is closed and its WIPs are deleted, about how the project delivers rather than about this change, and needed again by a later, unrelated plan. When planning settles one that is not recorded, add it - or update the row that changed - and tell the user in one line. Most plans add nothing, and that is the expected outcome: say "no delivery facts changed" and leave the file alone. Never record this plan's WIPs, which component goes in which WIP, its tasks or steps, or anything seen of other work in progress - the environment and the repositories are shared, and other stories may be under way at the same time. Typical facts: the close-out strategy and transport source of each transport solution, the WIP naming convention, who runs which pipeline, the plugin assembly and its transport home, the live main form of a table, a convention the user stated. The shape is in `agent-companion-context`'s [delivery-facts.md](../agent-companion-context/references/delivery-facts.md#recording); without it, a table of fact, value, date confirmed and source. You write the file; the user commits it. No secrets, tokens or record data.
 
 ---
 
@@ -264,4 +264,5 @@ Before presenting a plan:
 - [ ] Open points state the consequence and the cost of changing course
 - [ ] Plan depth matches the size of the change - no section, open point, or risk exists only to complete the skeleton
 - [ ] Findings that are defects or gaps, rather than planned work, are called out as such
-- [ ] Facts settled while planning are added to `delivery-facts.md`
+- [ ] Durable facts settled while planning, if any, are added to `delivery-facts.md`; nothing about this plan's WIPs, components or tasks is
+- [ ] Components are named so a person can recognize them - display or schema name first; an id appears only beside a name

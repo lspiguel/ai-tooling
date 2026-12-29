@@ -12,7 +12,8 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Approvals
 
     /// <summary>
     /// Every standing grant — session, environment, tenant and global, for Read approval, record reads, Write and
-    /// dev-environment confirmation — in one listable store (SPEC §7, C8). A tab's Revoke and Clear, the Active
+    /// dev-environment confirmation — in one listable store (SPEC §7, C8), with the remembered <i>not development</i>
+    /// answer, which grants nothing (SPEC 6a.6). A tab's Revoke and Clear, the Active
     /// Approvals window's Revoke and Reset, and a host stop are all calls on this store. Once scopes are never
     /// stored: they end with their call or binding.
     /// </summary>
@@ -115,7 +116,9 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Approvals
                         this.grants.Add(new Grant(kind, scope, Guid.Empty, identity.Name, now, originTab, null, identity.TenantId));
                         break;
                     default:
-                        this.grants.RemoveAll(g => g.Kind == kind && (g.Scope == ApprovalScope.Session || g.Scope == ApprovalScope.Environment) && g.Matches(identity));
+                        // The dev-environment confirmation and the not-development answer exclude each other (SPEC 6a.6, Part 1).
+                        var excluded = kind.Excludes();
+                        this.grants.RemoveAll(g => (g.Kind == kind || g.Kind == excluded) && (g.Scope == ApprovalScope.Session || g.Scope == ApprovalScope.Environment) && g.Matches(identity));
                         this.grants.Add(new Grant(kind, scope, identity.OrganizationId, identity.Name, now, originTab, identity.EnvironmentId, identity.TenantId));
                         break;
                 }

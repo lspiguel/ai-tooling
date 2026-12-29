@@ -40,7 +40,7 @@ The plugin is the approval window and the endpoint; the agent does the work, usi
 3. **Install PAC CLI and sign in** — `pac auth create --environment <url>` for each environment; check with `pac org who`.
 4. **Install the skills** — unpack the exported zips into your agent's skills location (for Claude Code, `~/.claude/skills/` or the project's `.claude/skills/`).
 5. **Register the endpoint** — **Copy client config** on the main panel copies the URL and bearer token. See [Registering the endpoint](#registering-the-endpoint) for each client.
-6. **Connect the tab** — connect the plugin tab to your development environment, then confirm in the tab that it *is* a development environment. Write calls refuse to run until you do.
+6. **Connect the tab** — connect the plugin tab to your development environment, then confirm in the tab that it *is* a development environment. Write calls refuse to run until you do. For a build, test or production environment, answer *Not a development environment*: the answer is remembered for that environment, so its tab does not ask again. Change it with **Confirm…** or **Clear** on the tab's *Dev env* line, or in Active Approvals.
 7. **Run the test** — the wizard's last page copies a test prompt: the agent checks the skills, PAC and the connection, then calls `list_solutions`. Approve the call in the tab and watch it appear in the log.
 8. **Work** — ask the agent for the change you want, with its work item number. It establishes how your project delivers, states its steps for you to confirm, and asks you in the plugin before every call.
 
@@ -95,7 +95,7 @@ VS Code (`.vscode/mcp.json` outside any client repository, or your user profile)
 
 **Call log on disk.** Tick **Write call log to disk** in the Active Approvals window to keep a full record without remembering to save: every call and its outcome, with full arguments and results, goes to one JSON file per connection and day (`AgentCompanion-[ConnectionName]-yyyyMMdd.json`) in a folder you choose. The files can hold client data and are not encrypted, so a folder inside a Git working tree is refused. The setting applies to every tab and is kept until you untick it. It is off by default, and the agent is never told whether it is on.
 
-**Active Approvals.** One window, opened from any tab, lists every grant and File root across all environments and tenants as one tree — Global first, then each tenant with its environments, then environments that report no tenant. Each row has **Revoke**; each heading has **Reset**, which asks inside the window before it revokes. A grant whose environment no longer matches (a copied or restored environment) is marked *Stale* and not applied. The bearer token is shown here, masked, with **Copy** and **Regenerate**.
+**Active Approvals.** One window, opened from any tab, lists every grant and File root across all environments and tenants as one tree — Global first, then each tenant with its environments, then environments that report no tenant. Each row has **Revoke**; each heading has **Reset**, which asks inside the window before it revokes. A grant whose environment no longer matches (a copied or restored environment) is marked *Stale* and not applied. A remembered *Not a development environment* answer is listed here too, as *Not dev*; it grants nothing. The tenant and environment IDs are read from the organization itself, so environments are listed under their tenant whatever the connection type. The bearer token is shown here, masked, with **Copy** and **Regenerate**.
 
 **File root.** Tools that take files — `update_web_resources` — read them by path under the File root: the root folder of the git repository that holds the source files the agent edits, set for one environment or for every environment in a tenant. The first call that needs it asks you to choose; a relative path is read from it, an absolute path must lie inside it, and links are refused. It is shown and changed in Active Approvals.
 
@@ -178,7 +178,7 @@ Any of them can be active at once; each owns its own decisions, so they never gi
 | Response cap | Host | 40,000 characters per page; larger results are paged, never truncated or written to a file |
 | Maximum page size | Host | 500 items |
 | Approval timeout | Host | 120 seconds; a call not approved in time is denied |
-| Development environment confirmed | Connection | Off — confirm once, for the session, or for the environment; never wider |
+| Development environment confirmed | Connection | Off — confirm once, for the session, or for the environment; never wider. *Not a development environment* is remembered for the environment, and Write calls still refuse there |
 | Approvals (reads, record reads, writes) | Environment, tenant or global | Every call asks; grants are given in the dialogs and managed in Active Approvals |
 | File root | Environment or tenant | Not set — asked for on the first call that takes files |
 | Publisher creation | Connection | Off |

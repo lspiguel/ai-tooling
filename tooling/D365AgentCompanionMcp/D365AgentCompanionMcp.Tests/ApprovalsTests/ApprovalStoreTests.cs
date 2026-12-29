@@ -92,6 +92,10 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Tests.ApprovalsTests
         [TestCase("DevEnvironment", "Always")]
         [TestCase("ReadApproval", "Once")]
         [TestCase("RecordRead", "Once")]
+        [TestCase("NotDevEnvironment", "Once")]
+        [TestCase("NotDevEnvironment", "Session")]
+        [TestCase("NotDevEnvironment", "Tenant")]
+        [TestCase("NotDevEnvironment", "Always")]
         public void Allow_RefusesAScopeTheKindDoesNotAllow(string kind, string scope)
         {
             Assert.That(() => _store.Allow((ApprovalKind)Enum.Parse(typeof(ApprovalKind), kind), (ApprovalScope)Enum.Parse(typeof(ApprovalScope), scope), A, "tab"), Throws.InstanceOf<ArgumentOutOfRangeException>());
@@ -242,6 +246,104 @@ namespace Lspiguel.Xrm.D365AgentCompanionMcp.Tests.ApprovalsTests
 
             Assert.That(store.List().Select(g => (g.Kind, g.Scope)), Is.EqualTo(new[] { (ApprovalKind.Write, ApprovalScope.Environment) }),
                 "a Write grant stops at one environment, and a tenant grant needs its tenant");
+        }
+
+        // ---- the remembered "not development" answer (SPEC 6a.6, Part 1) ----
+
+        [Test]
+        public void NotDevAnswer_IsAnEnvironmentEntry_AndCoversNothingElse()
+        {
+            _store.Allow(ApprovalKind.NotDevEnvironment, ApprovalScope.Environment, A, "tab 1");
+
+            Assert.That(_store.Find(ApprovalKind.NotDevEnvironment, A)?.Scope, Is.EqualTo(ApprovalScope.Environment));
+            Assert.That(_store.Find(ApprovalKind.NotDevEnvironment, B), Is.Null, "another environment of the same tenant");
+            foreach (var kind in new[] { ApprovalKind.ReadApproval, ApprovalKind.RecordRead, ApprovalKind.Write, ApprovalKind.DevEnvironment })
+            {
+                Assert.That(_store.Find(kind, A), Is.Null, $"the answer grants no {kind}");
+            }
+        }
+
+        [Test]
+        public void NotDevAnswer_AndTheConfirmation_ReplaceEachOther()
+        {
+            _store.Allow(ApprovalKind.DevEnvironment, ApprovalScope.Environment, A, "tab 1");
+            _store.Allow(ApprovalKind.DevEnvironment, ApprovalScope.Session, B, "tab 2");
+
+            _store.Allow(ApprovalKind.NotDevEnvironment, ApprovalScope.Environment, A, "tab 1");
+            Assert.That(_store.List().Select(g => (g.Kind, g.OrganizationId)), Is.EquivalentTo(new[] { (ApprovalKind.NotDevEnvironment, OrgA), (ApprovalKind.DevEnvironment, OrgB) }), "only A's confirmation goes");
+
+            _store.Allow(ApprovalKind.DevEnvironment, ApprovalScope.Session, A, "tab 1");
+            Assert.That(_store.List().Select(g => (g.Kind, g.OrganizationId)), Is.EquivalentTo(new[] { (ApprovalKind.DevEnvironment, OrgA), (ApprovalKind.DevEnvironment, OrgB) }));
+        }
+
+        [Test]
+        public void NotDevAnswer_IsStale_WhenTheEnvironmentIdDiffers()
+        {
+            _store.Allow(ApprovalKind.NotDevEnvironment, ApprovalScope.Environment, A, "tab 1");
+            var copied = new ConnectionIdentity(OrgA, "env-a-copy", Tenant1, "Org A");
+
+            Assert.That(_store.Find(ApprovalKind.NotDevEnvironment, copied), Is.Null);
+            Assert.That(_store.Stale(ApprovalKind.NotDevEnvironment, copied), Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void NotDevAnswer_IsSaved_AndLoaded()
+        {
+            _store.Allow(ApprovalKind.NotDevEnvironment, ApprovalScope.Environment, A, "tab 1");
+
+            var persisted = _settings.Saved!.Grants.Single();
+            Assert.That((persisted.Kind, persisted.Scope, persisted.OrganizationId, persisted.EnvironmentId, persisted.TenantId), Is.EqualTo(("NotDevEnvironment", "Environment", OrgA, "env-a", Tenant1)));
+
+            var reloaded = new ApprovalStore(new HostSettingsStore(_settings), new FakeClock());
+            Assert.That(reloaded.Find(ApprovalKind.NotDevEnvironment, A)?.Scope, Is.EqualTo(ApprovalScope.Environment));
+        }
+
+        [Test]
+        public void Load_StillDropsAKindItDoesNotKnow_AndANotDevAnswerWithAnotherScope()
+        {
+            var settings = new FakeSettingsStore
+            {
+                Saved = new HostSettings
+                {
+                    SchemaVersion = HostSettings.CurrentSchemaVersion,
+                    Grants =
+                    {
+                        new PersistedGrant { Kind = "SomethingNewer", Scope = "Environment", OrganizationId = OrgA, OrganizationName = "x" },
+                        new PersistedGrant { Kind = "NotDevEnvironment", Scope = "Tenant", TenantId = Tenant1, OrganizationName = "x" },
+                        new PersistedGrant { Kind = "NotDevEnvironment", Scope = "Environment", OrganizationId = OrgA, OrganizationName = "x" },
+                    },
+                },
+            };
+
+            var store = new ApprovalStore(new HostSettingsStore(settings), new FakeClock());
+
+            Assert.That(store.List().Select(g => (g.Kind, g.Scope)), Is.EqualTo(new[] { (ApprovalKind.NotDevEnvironment, ApprovalScope.Environment) }));
+        }
+
+        [Test]
+        public void NotDevAnswer_IsRemovedByEveryReset()
+        {
+            void Answer() => _store.Allow(ApprovalKind.NotDevEnvironment, ApprovalScope.Environment, A, "tab 1");
+
+            Answer();
+            _store.RevokeEnvironment(ApprovalKind.NotDevEnvironment, A);
+            Assert.That(_store.List(), Is.Empty, "the tab's Clear");
+
+            Answer();
+            _store.ClearEnvironment(_store.List().Single().EnvironmentKey);
+            Assert.That(_store.List(), Is.Empty, "the environment's Reset");
+
+            Answer();
+            _store.ClearTenant(Tenant1);
+            Assert.That(_store.List(), Is.Empty, "the tenant's Reset");
+
+            Answer();
+            _store.ClearAll();
+            Assert.That(_store.List(), Is.Empty, "Reset all approvals");
+
+            Answer();
+            _store.EndSession();
+            Assert.That(_store.List(), Has.Count.EqualTo(1), "a host stop keeps it: it is not a session entry");
         }
 
         // ---- revoke and reset ----

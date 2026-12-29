@@ -114,12 +114,44 @@ Two things I could not settle:
 
 ## Recording
 
-`delivery-facts.md` is the project's memory of how it delivers. Every task reads it first and leaves it more complete: whenever a fact is settled and not yet recorded, add it; when a recorded fact has changed, update the row and its date (T5). Do it as part of the task, and tell the person in one line what was added or changed. Any skill that settles a fact — the planning skill included — adds it here.
+`delivery-facts.md` is the project's long-term memory of how it delivers. It holds what stays true from one work item to the next, not what one task is doing. Every task reads it first. **Most tasks add nothing to it, and that is the expected outcome.**
+
+### What belongs — the test
+
+Record a fact only when all three answers are yes:
+
+| Test | Question | Fails for |
+|---|---|---|
+| Durable | Is it still true once this work item is closed and its WIPs are deleted? | A WIP's name, its components, its state |
+| Project-wide | Does it describe how the project delivers, or a convention the person stated for the whole project? | Which group or WIP a component of this task goes to |
+| Needed again | Would a later, unrelated task need it, and otherwise have to research it or ask? | A column's type or an option value — one read answers it |
+
+A fact that fails any of the three goes in the task's plan or the WIP ledger ([wip-ledger.md](./wip-ledger.md)), or nowhere.
+
+### Never recorded here
+
+| Not here | Where it goes |
+|---|---|
+| WIP names, their components, routes and states; anything named after a work item | The WIP ledger |
+| The steps of a task, baselines, import and close-out results | The ledger; the plan |
+| Which group, WIP or transport solution a component of this task goes to | The ledger's Components table. Where a component type goes is the segmentation map's to say, not this file's |
+| The work item, its story and its plan | The plan |
+| Other people's WIPs, plans and work in progress, seen in the environment or the repository | Nowhere — at most, evidence of a convention (below) |
+| What one tool call answers — column types, option values, required levels | The plan that used it |
+| Secrets, tokens, record data | Nowhere (R7) |
+
+### Parallel work
+
+The development environment and the repositories are shared. Other WIPs, plans and stories are often in progress at the same time, and some of them may be the person's own, on other work items. What you see of them describes that work, not the project, and none of it is part of this task. Their WIPs can show a convention — a naming pattern, how WIPs end — and that convention, not the WIPs, is what may be recorded, once it passes the test. Never record another work item's WIPs or components.
+
+### Writing it
+
+When a fact passes the test and is not yet recorded — derived, stated by the person, or answered — add it. When a recorded fact has changed, update the row and its date (T5). Any skill that settles such a fact, the planning skill included, adds it here. Tell the person in one line what was added or changed. When nothing passed the test, leave the file untouched and say so in one line: *No delivery facts changed.* Never create the file or add a row only so that something is recorded.
 
 - In `<client>-Context/` when the project has one — at its root unless the person names a folder;
 - otherwise in `<client>-d365/`, next to the segmentation map.
 
-Create the file on the first fact settled if it does not exist.
+Create the file when the first fact passes the test, if it does not exist yet.
 
 ```markdown
 # Delivery facts — Agent Companion MCP
@@ -142,7 +174,7 @@ Create the file on the first fact settled if it does not exist.
 | Shared development environment | yes / no | YYYY-MM-DD | |
 ```
 
-Add a second table for project knowledge a later task would otherwise research again:
+A second table holds project knowledge that passes the same test — stable, project-wide, and otherwise researched again by a later task:
 
 ```markdown
 ## Project knowledge
@@ -150,8 +182,8 @@ Add a second table for project knowledge a later task would otherwise research a
 | Topic | Fact | Confirmed | Source |
 |---|---|---|---|
 | Plug-in assembly | <assembly name> — transport home <solution> | YYYY-MM-DD | query / extract |
-| Live main form — <table> | <form name> (<form id>) | YYYY-MM-DD | person |
+| Live main form — <table> | <form name> | YYYY-MM-DD | person |
 | Convention | <a rule the person stated, e.g. option sets as enums in the business layer> | YYYY-MM-DD | person |
 ```
 
-Keep a fact here only if it is stable and will matter again; what one tool call answers in seconds — option values, a column's type — stays in the plan that used it. No secrets, tokens or record data. Then hand the file to the person to commit (T6).
+A row such as *new_rating → XY_Agent_WIP_1234_Base* is task state, not project knowledge: it belongs in the ledger. Then hand the file to the person to commit (T6).
